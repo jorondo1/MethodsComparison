@@ -4,7 +4,8 @@ Started 2026-11-03; cleaned up 2026-11-26. Methods text to update: `doc/METHODS.
 
 ## Results to regenerate (HPC)
 
-- [ ] **mOTUs no longer rarefied (2026-11-26, `scripts/02_proc_data.R`).** Rerun on the Mac from the synced lists (`Out/_Rdata/*.RDS` rebuilt; previous ones in `Out/_Rdata/pre_motus_unrarefied_2026-11-26/`). The HPC still has the old objects. Rerun all 12 datasets there: `rerun <- datasets` in `01_run_all.R`, together with the sourmash GTDB fix below. The Mac copy is then superseded at the next sync.
+- [ ] **Full rerun, 2026-11-30 (`rerun <- datasets` is set in `01_run_all.R`).** It covers mOTUs unrarefied, the inclusion rules, the common-sample tests, and sourmash rs220 for Oilfield, Grapevine and Horse. Then the Mac syncs (`sync_from_hpc.sh` pulls `coverage.tsv`, `sample_exclusions.tsv` and `permanova_common.ds.RDS`).
+- [ ] **Inclusion rules (2026-11-30; `METHODS.md` §2):** profile ≥ 100 mOTUs inserts / ≥ 1,000 counts, table coverage ≥ 50 %, plus common-sample tests (no depth rule: dropped, see `METHODS.md`). After the rerun, check the excluded tables and samples against the expected list in `METHODS.md` (Horse wasn't checkable on the Mac) and update the numbers there.
 - [ ] Beta-sensitivity objects (`pcoa_BC_VST`, `pcoa_rAitchison`, 2026-11-16; script not in the repo) still use rarefied mOTUs. Regenerate them if they're used.
 - [ ] **sourmash GTDB r220 missing for Oilfield, Grapevine, Horse** (their objects are named `SM_gtdb-rs220-reps`). `parse_merged.R` now renames for every dataset. Rerun `01_run_all.R` with `rerun <- c('Oilfield', 'Grapevine', 'Horse')`, sync, rerun the figures.
 - [ ] **Classification rates:** rerun the mOTUs (fixed: `awk -F'\t'`, rate = assigned/total), MetaPhlAn (100 − Σ species) and sylph blocks (`rate_motus`, `rate_mpa`, `rate_sylph` in `scripts/src/classification_rates.sh`). This also fills the 10 PD mOTUs 3 rows that are NA (they show as `unknown` in `Out/dataset_summary/dataset_summary.tsv`).
@@ -33,6 +34,8 @@ Started 2026-11-03; cleaned up 2026-11-26. Methods text to update: `doc/METHODS.
 - [ ] Check any figure or text about AD_Skin or Moss Procrustes agreement involving MetaPhlAn (values moved after the MetaPhlAn normalisation fix).
 - [ ] Check the submitted Wilcoxon effect-size figure and text: it was r = Z/√N labelled as rank-biserial (`METHODS.md` §6).
 - [ ] Write the methods updates in `doc/METHODS.md` into the manuscript.
+- [ ] **Methods section: add the 3 inclusion rules** (`METHODS.md` §2, "Inclusion rules"), and use them in the response to the two reviewer comments. Excluded tables and samples go in Table S1.
+- [ ] **Output reorganisation** (2026-11-30): `Out/Manuscript/{Figures,Submission,Tables,Supp}/`, `scripts/90_supplement.R` compiles `SupplementaryFigures.pdf` and `SupplementaryTables.pdf`. Rerun all figure scripts + 90 after the sync.
 - [ ] Planned: a supplementary sample table (per sample: post-QC reads, group, why dropped, presence per database after rarefaction).
 - [ ] **Discussion point:** at Kraken confidence 0.45, RefSeq puts a larger share of reads at species rank than GTDB in the human datasets, the reverse of 0.10 and of every other tool. It's not a parsing bug: the Bracken-summary totals equal the kreport totals for all 13,819 samples.
   - Numbers (medians, human datasets, 0.45):

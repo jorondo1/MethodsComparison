@@ -43,8 +43,11 @@ wilcox.plots <- imap(wilcox.pdat, function(df, idx) {
       expand = expansion(add = 0.02))
 }); wilcox.plots$Shannon
 
-iwalk(wilcox.plots, function(plot, idx) {
-  ggsave(paste0('Out/Manuscript/3.1.alpha_wilcox_', idx, '.pdf'),
+# Figures S11-S13 (Shannon is Fig 4A)
+supp_wilcox_figs <- c(Richness = 'FigureS11', Hill_2 = 'FigureS12', Tail = 'FigureS13')
+iwalk(supp_wilcox_figs, function(fig, idx) {
+  plot <- wilcox.plots[[idx]]
+  ggsave(paste0('Out/Manuscript/Supp/Figures/', fig, '.pdf'),
          plot = plot,
          bg = 'white',
          width = 2000, height = 2000,
@@ -53,17 +56,48 @@ iwalk(wilcox.plots, function(plot, idx) {
 
 # Tables ------------------------------------------------------------------
 
-iwalk(wilcox.pdat, function(df, idx) {
-  df %>%
-    dplyr::select(Database, Dataset, rank_biserial, p) %>%
-    mutate(
-      value = paste0(format(rank_biserial, digits = 1),
-                     " [p=", round(p, digits = 4), "]"),
-      .keep = 'unused') %>%
-    pivot_wider(names_from = 'Database', values_from = value) %>%
-    kable() %>%
+# Tables S4-S7: rank-biserial correlation [p] per dataset (rows) and method (columns), on all samples and, as a
+# sensitivity analysis, on the samples kept in every table of the dataset (03_diversity_metrics.R; skipped until the
+# HPC objects have them)
+wilcox_cells <- function(tests) {
+  tests %>%
+    filter(Index %in% names(these_indices)) %>%
+    mutate(rank_biserial = 2 * statistic / (n1 * n2) - 1) %>%
+    method_rows_data() %>%
+    # two lines per cell (effect size, then p), so that the table fits a landscape page
+    mutate(value = sprintf('%.2f<br><span style="color:#666">%s</span>', rank_biserial, fmt_p(p)))
+}
+wilcox_all <- wilcox_cells(alpha_div[['wilcox_tests']])
+wilcox_common <- if (!is.null(alpha_div[['wilcox_tests_common']])) wilcox_cells(alpha_div[['wilcox_tests_common']]) else {
+  message('No common-sample Wilcoxon tests in alpha_div.RDS (HPC rerun pending): Tables S4-S7 show all samples only')
+  NULL
+}
+db_order <- intersect(methods$Database, wilcox_all$Database)
+
+wilcox_tables <- c(Richness = 'TableS4', Shannon = 'TableS5', Hill_2 = 'TableS6', Tail = 'TableS7')
+options(knitr.kable.NA = '')
+iwalk(wilcox_tables, function(tab, idx) {
+  rows <- bind_rows(
+    `All samples` = filter(wilcox_all, Index == idx) %>% mutate(n_label = NA_character_),
+    `Same samples in every table` = if (!is.null(wilcox_common)) {
+      filter(wilcox_common, Index == idx) %>% mutate(n_label = paste0(' (n = ', n1 + n2, ')'))
+    },
+    .id = 'Samples') %>%
+    mutate(order = match(Dataset, these_datasets), Dataset = paste0(dataset_names[Dataset], coalesce(n_label, ''))) %>%
+    select(Samples, order, Dataset, Database, value) %>%
+    pivot_wider(names_from = Database, values_from = value) %>%
+    arrange(Samples, order) %>%
+    select(Samples, Dataset, any_of(db_order))
+  rows %>%
+    select(-Samples) %>%
+    kable(format = 'html', escape = FALSE, col.names = c('Dataset', method_label(names(rows)[-(1:2)])),
+          caption = paste0(
+            str_replace(tab, 'S', ' S'), '. Wilcoxon rank-sum tests of ', these_indices[[idx]], ' between the two groups of ',
+            'each dataset: rank-biserial correlation and p. All samples: every sample with a group in the table; ',
+            'same samples in every table (sensitivity analysis): the samples with a group kept in every table of the dataset.')) %>%
     kable_styling(bootstrap_options = c("striped", "hover", "condensed", "responsive")) %>%
-    save_kable(paste0('Out/Manuscript/wilcox_', idx, '.html'))
+    pack_rows(index = table(factor(rows$Samples, unique(rows$Samples)))) %>%
+    save_kable(paste0('Out/Manuscript/Supp/Tables/', tab, '.html'))
 })
 
 # Example: violin plots ---------------------------------------------------
@@ -116,6 +150,4 @@ fig4 <- plot_grid(
   label_size = 14,
   label_x = 0, hjust = 0); fig4
 
-save_figure(fig4,
-            pdf_path = 'Out/Manuscript/3.2.alpha_wilcox_example.pdf',
-            eps_path = 'Out/Manuscript/PLOS/Fig4.eps')
+save_test_figure(fig4, 4)

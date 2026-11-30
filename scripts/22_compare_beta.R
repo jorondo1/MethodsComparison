@@ -229,13 +229,8 @@ final <- plot_grid(
 
 final
 
-ggsave(paste0('Out/Manuscript/2.4.pcoa_example.pdf'),
-       bg = 'white', width = 2200, height = 1800,
-       units = 'px', dpi = 220)
-
-# ggsave('Out/Manuscript/PLOS/Fig2.eps',
-#        bg = 'white', device = 'eps', # transparency warning ok !
-#        width = 2800, height = 2000, units = 'px')
+# Figure 2 (laid out at 254 x 208 mm, as before: 2200 x 1800 px at 220 dpi)
+save_main_figure(final, 2, width = 190, height = 155.6, scaling = 190 / 254)
 
 
 
@@ -312,13 +307,8 @@ procrustes_ordination.plot <- ggplot(procrustes_pcoa, aes(PC1, PC2)) +
     !!!strip_theme
   ); procrustes_ordination.plot
 
-ggsave('Out/Manuscript/2.3.procrustes_ordination.pdf', procrustes_ordination.plot,
-       bg = 'white', width = 2200, height = 2000,
-       units = 'px', dpi = 240)
-
-# ggsave('Out/Manuscript/PLOS/Fig3.eps', procrustes_ordination.plot,
-#        bg = 'white', device = 'eps',
-#        width = 2500, height = 2500, units = 'px')
+# Figure 3 (laid out at 233 x 212 mm, as before: 2200 x 2000 px at 240 dpi)
+save_main_figure(procrustes_ordination.plot, 3, width = 190, height = 172.7, scaling = 190 / 232.8)
 
 # --- ANCHOR poster
 # This figure was plotted with the old unfaceted (patchwork) plot 

@@ -159,13 +159,5 @@ ex_theme <- list(
 
 tag_room <- theme(plot.margin = margin(20, 5.5, 5.5, 5.5))  # space above panels for the A./B. labels
 
-save_figure <- function(plot, pdf_path, eps_path) {
-  ggsave(pdf_path, plot,
-         bg = 'white',
-         width = 2500, height = 2000,
-         units = 'px', dpi = 260)
-  ggsave(eps_path, plot,
-         bg = 'white', device = 'eps',
-         width = 2900, height = 2320,
-         units = 'px')
-}
+# Figures 4 and 5: laid out at 244 x 195 mm (as before: 2500 x 2000 px at 260 dpi), shrunk to 190 mm wide
+save_test_figure <- function(plot, n) save_main_figure(plot, n, width = 190, height = 152, scaling = 190 / 244.2)

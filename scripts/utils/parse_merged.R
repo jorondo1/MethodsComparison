@@ -152,11 +152,13 @@ meta_parsing <- function(dsName, samData) {
   dropped <- read_tsv('scripts/src/dropped_samples.tsv', comment = '#', col_names = c('Dataset', 'Sample', 'reason'),
                       show_col_types = FALSE) %>% filter(Dataset == dsName) %>% pull(Sample)
   samData <- as(samData, 'data.frame')
-  assemble <- function(tbl, ...) {
+  # Parsing drops no sample: min_sample_size = 0 overrides assemble_phyloseq()'s default floor of 100 counts.
+  # The inclusion rules (depth, profile size, coverage) are applied in scripts/02_proc_data.R.
+  assemble <- function(tbl, min_sample_size = 0, ...) {
     no_metadata <- setdiff(names(select(tbl, where(is.double))), c(rownames(samData), dropped))
     samData[no_metadata, ] <- NA
     samData <- samData[!rownames(samData) %in% dropped, , drop = FALSE]
-    assemble_phyloseq(tbl, samData, seqdepth_plot = FALSE, onlySpecies = TRUE, ...)
+    assemble_phyloseq(tbl, samData, seqdepth_plot = FALSE, onlySpecies = TRUE, min_sample_size = min_sample_size, ...)
   }
 
   for (db in dirs$motus3) {
@@ -180,7 +182,7 @@ meta_parsing <- function(dsName, samData) {
     merged(db, 'merged_species_tax.tsv') # stops if missing: sylph_merge.sh --tax-only <dataset> <db name>
     ps[[paste0(db, '_Tax')]] <- parse_sylph(file.path('data', dsName, db), 'taxonomic') %>%
       species_glom() %>% prokaryotes_only(db, rescale = TRUE) %>%
-      assemble(min_sample_size = 0, min_taxa_count = 0) # proportions
+      assemble(min_taxa_count = 0) # proportions
   }
   for (db in dirs$kraken) {
     message(paste('Parsing', db, '...'))
@@ -189,7 +191,7 @@ meta_parsing <- function(dsName, samData) {
   for (db in dirs$metaphlan) {
     message(paste('Parsing', db, '...'))
     ps[[db]] <- parse_merged_profile(merged(db), 'metaphlan') %>% prokaryotes_only(db, rescale = TRUE) %>%
-      assemble(min_sample_size = 0, min_taxa_count = 0) # MetaPhlAn is proportions
+      assemble(min_taxa_count = 0) # MetaPhlAn is proportions
   }
   ps
 }
@@ -202,7 +204,6 @@ dataset_fixes <- function(dsName, ps, sam_data) {
     ps$MPA_db2022 <- NULL
     ps$MPA_db2023 <- NULL
     ps$KB90 <- NULL
-    ps$MOTUS3 <- NULL # NULL anyway: no Moss sample reaches min_sample_size
   }
   # Maple, Oilfield, Grapevine and Horse spell the GTDB rs220 representatives gather dir SM_gtdb-rs220-reps:
   # same database as the other datasets' SM_gtdb-rs220-rep, which is the name the figures use

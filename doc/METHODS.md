@@ -1,6 +1,6 @@
 # Methods: what to update in the manuscript
 
-Changes since the start of the reviewer response (late Oct 2026). Last updated 2026-11-26.
+Changes since the start of the reviewer response (late Oct 2026). Last updated 2026-11-30.
 **Check** = a fact to confirm before writing. **Decide** = the user's call, still open. Open tasks stay in `doc/TODO.md`.
 
 ## 1. Datasets and samples
@@ -22,7 +22,7 @@ Changes since the start of the reviewer response (late Oct 2026). Last updated 2
   - Grouping: `island_side` (East/West); the alternative is `age_class_rev` (foal/adult).
 
 ### Sample numbers (a reviewer found them inconsistent across the manuscript)
-- State both sample sets once in the methods and in the dataset table (`Out/dataset_summary/dataset_table.html`):
+- State both sample sets once in the methods and in the dataset table (Table 1, `Out/Manuscript/Tables/Table1.html`):
   - diversity comparisons (alpha, PCoA, distances, Procrustes, rank consistency): every post-QC sample, **2,216**;
   - Wilcoxon and PERMANOVA: only samples with a value for the grouping variable, **2,185** (Moss 131/140, Maple 66/88).
 - Removed from everything beforehand (`scripts/src/dropped_samples.tsv`):
@@ -73,13 +73,34 @@ Changes since the start of the reviewer response (late Oct 2026). Last updated 2
 - **(ii) sourmash "counts":** abundance-weighted FracMinHash hashes, not reads.
   - Per species: `f_weighted_at_rank × total_weighted_hashes` from `sourmash tax metagenome`, rounded. This equals the summed `unique_intersect_bp / scaled × average_abund` of the species' genomes, at scaled = 1,000.
   - Rarefaction subsamples these hashes (`scripts/utils/parse_merged.R`, `parse_merged_sourmash()`).
-- **(iii) Excluded samples:** none. The depth is each table's smallest sample, per dataset × database, with no depth floor.
-  - Samples missing from a table had an empty profile before rarefaction (e.g. AD_Skin mOTUs 3: 60 of 70). They were never excluded by depth.
+- **(iii) Excluded samples:** see "Inclusion rules" below (until 2026-11-30, a hidden 100-count floor in parsing, not "none" as stated before).
+  - The depth is each table's smallest remaining sample, per dataset × database; the profile-size rule makes it ≥ 1,000.
   - Depths and sample counts per table: `Out/_Rdata/rarefaction_depths_2026-11-12.tsv`.
   - **Delicate:** with no floor, the depth can be very low next to the median. AD_Skin examples: Kraken RefSeq 0.90, 495 reads (median 412k); sourmash GTDB, 3,371 hashes (median 303k). The reviewer may push on this. A sensitivity analysis with a floor is on record as a possibility.
 - **Corrections that changed results** (for the response letter rather than the methods):
   - MetaPhlAn: relative abundances were normalised over all samples instead of per sample. Fixed. Alpha diversity is unchanged; beta diversity changed slightly (Bray-Curtis old vs new r ≥ 0.93; no PERMANOVA p crossed 0.05; a few Procrustes values moved, most in Moss and AD_Skin).
   - sourmash RefSeq: joining the lineages on the bare accession number duplicated GCA/GCF twins, which roughly doubled the counts. Fixed by taking the lineages from the sylph taxonomy table. Shannon shifted by 0.1–0.7 at most per dataset.
+
+### Inclusion rules (new 2026-11-30): **write into the manuscript methods**
+Answers two reviewer points: rarefaction and excluded samples (comment 2), and "the lower tool sensitivity of D2M methods may partly come from which samples were profiled". Code: `scripts/02_proc_data.R` (rules 1–2), `scripts/03_diversity_metrics.R` (rule 3).
+1. **Profile size**, in each tool's counting unit. With N counts, taxa below ~1/N relative abundance are mostly missed.
+   - mOTUs: ≥ 100 marker-gene inserts.
+   - Kraken-Bracken (reads), sylph seq (reads), sourmash (abundance-weighted hashes): ≥ 1,000. This is also the lowest possible rarefaction depth (Horse KB90 was rarefied to 100 before).
+   - sylph tax follows sylph seq (same run). MetaPhlAn reports no counts, so it has no minimum. **State this asymmetry.**
+2. **Coverage:** a dataset × database table enters only if it keeps ≥ 50 % of the dataset's samples (samples with a non-empty profile in at least one database). 50 % is a first choice, to revisit if reviewers ask.
+3. **Same-sample sensitivity analysis:** the Wilcoxon tests and PERMANOVA are repeated on the samples that have a group and are kept in every table of the dataset, so that every tool is tested on the same samples (Tables S4–S8). The alpha comparisons are already paired (triads; samples in all 9 databases).
+- **No sequencing-depth rule** (considered and dropped 2026-11-30). Only 4 samples have < 100k read pairs, all in AD_Skin: 48k, 80k, 90k and 99k; the next has 133k.
+  - Rule 1 already removes them wherever their profile is too thin. All 4 fail mOTUs (0–27 inserts). The 48k sample also fails sourmash (729 hashes) and Kraken 0.90 (495–691 reads), but has 1,952–22,304 Kraken reads at 0.10/0.45.
+  - That 48k sample has no prokaryotic profile from sylph (0 % of reads detected) or MetaPhlAn (only *Candida albicans*, removed with the eukaryotes). Both tools did run; the profiles are genuinely empty.
+  - Rule 3 leaves all 4 out of the same-sample tests, since none has a mOTUs profile.
+- Low counts reflect the reference, not the depth: Moss has a median of 9.8 M read pairs but only 51 mOTUs inserts per sample (5 per M pairs, against ~600 in human gut). So rules 1–2 exclude mainly mOTUs and KB90 in non-human datasets. **Delicate:** that is a result about reference coverage (D2M tools see little of these communities) and should be stated as such, not hidden.
+- Expected exclusions (Mac dry run 2026-11-30 on the pre-rerun tables; **check** after the HPC rerun, `Out/_Rdata/coverage.tsv`):
+  - Tables left out: Moss mOTUs 3 (3/140 samples) and mOTUs 4 (15/140); Bee mOTUs 3 and 4 (0/40), KB90 (5/40), KB90_GTDB (10/40); Horse sylph RefSeq and sourmash RefSeq (19–25 %), Horse KB90 (probably).
+  - So Moss and Bee leave the tool-specific alpha triad, and Horse leaves the RefSeq triad.
+  - Samples: Moss KB90_GTDB −20, Maple KB90 −29, Horse mOTUs 4 ≈ −62, AD_Skin mOTUs −8/−9 and KB90 −1.
+- Tables: `Out/_Rdata/coverage.tsv` (per table) and `Out/_Rdata/sample_exclusions.tsv` (per sample × table, with the rule) feed Table S1.
+- Why Moss mOTUs 4 used to look non-significant: PERMANOVA on 6 vs 3 samples (p = 0.22), against p = 0.0001 for every other Moss tool. That table is now excluded by rule 2.
+- **Draft methods paragraph:** "Within each dataset × method table, profiles with fewer than 100 marker-gene inserts (mOTUs) or 1,000 counts (Kraken-Bracken, sourmash, sylph) were excluded. This mainly affected mOTUs in non-human datasets (Moss, Bee, Maple, Horse) and Kraken-Bracken at confidence 0.90 (Bee, Maple, Moss, Horse). Tables retaining fewer than 50 % of a dataset's samples were then excluded: mOTUs 3 and 4 in Moss and Bee, Kraken-Bracken 0.90 in Bee, and sylph and sourmash with RefSeq in Horse [plus Horse Kraken-Bracken 0.90, to confirm]."
 
 ## 3. Identifiability (classification rates; supplementary figure)
 
@@ -92,7 +113,7 @@ Changes since the start of the reviewer response (late Oct 2026). Last updated 2
   - **MetaPhlAn:** sum of the species rows.
   - **mOTUs: left out.** Its assigned share counts only reads of 10 single-copy prokaryotic marker genes, so it isn't a share of the reads. Bee median 0.95, against 0.11 for MetaPhlAn.
 
-## 4. Alpha diversity comparison (Fig. 1 and supplements; `scripts/21_compare_alpha.R`)
+## 4. Alpha diversity comparison (Fig. 1 and supplements; `scripts/21_compare_alpha_plots.R`, tests in `scripts/21_compare_alpha_stats.R`)
 
 - **Indices:** Richness, Shannon, Inverse Simpson (Hill 2), Tail statistic.
 - **Triads** of 3 methods sharing a reference and an abundance type, with sylph in all three:
@@ -113,6 +134,7 @@ Changes since the start of the reviewer response (late Oct 2026). Last updated 2
   - Figure: range of the 3 pairwise Spearman ρ per triad. Table: Kendall's W (for 3 methods, W = (2 × mean ρ + 1)/3) and the ρ range.
   - Ties: midranks, plus Kendall's tie correction for W (`DescTools::KendallW(correct = TRUE)`).
   - **Delicate (no p-values):** every method profiles the same metagenome, so "no agreement" isn't a plausible null hypothesis. We report the extent of agreement and the least consistent datasets.
+  - Sensitivity analysis (supplementary table, 2026-11-30): the same on the samples profiled by all 9 databases. The Pitman-Morgan tests have the same sensitivity analysis. Both tables report both sample sets (`Samples` column).
 
 ## 5. Beta diversity comparison (Figs 2–3; `scripts/22_compare_beta.R`)
 

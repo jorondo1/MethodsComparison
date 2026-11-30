@@ -1,6 +1,6 @@
 # Master script: phyloseq objects and diversity metrics, one dataset at a time, with a per-dataset cache.
 #
-#   Step 1  scripts/02_proc_data.R <DS>         -> Out/_Rdata/cache/<DS>/ps_raw.RDS, ps_rare.RDS
+#   Step 1  scripts/02_proc_data.R <DS>         -> Out/_Rdata/cache/<DS>/ps_raw.RDS, ps_rare.RDS, exclusions.tsv, coverage.tsv
 #   Step 2  scripts/03_diversity_metrics.R <DS> -> Out/_Rdata/cache/<DS>/alpha_*.RDS, pcoa.RDS, pairwise_dist.RDS,
 #                                                 procrustes.RDS, permanova.RDS
 #   Step 3  assemble all datasets' caches      -> the usual Out/_Rdata/*.RDS files read by the figure scripts
@@ -21,11 +21,12 @@ library(pacman)
 p_load(tidyverse, magrittr, phyloseq)
 
 datasets <- c('P19_Saliva', 'P19_Gut', 'Moss', 'NAFLD', 'AD_Skin', 'RA_Gut', 'Bee', 'PD', 'Maple', 'Oilfield', 'Grapevine', 'Horse')
-rerun <- c('Moss', 'Oilfield', 'Grapevine', 'Horse') # datasets to recompute even if their cache is complete. 2026-11-10: Moss keeps its 9 samples without metadata; the other 3 get SM_gtdb-rs220-rep (was -reps)
+rerun <- datasets # datasets to recompute even if their cache is complete. 2026-11-30: all (mOTUs unrarefied, inclusion rules, common-sample tests, sourmash rs220 name for Oilfield/Grapevine/Horse)
 
 cache_root <- 'Out/_Rdata/cache'
-proc_files <- c('ps_raw.RDS', 'ps_rare.RDS')
-div_files <- c('alpha_plot_data.RDS', 'alpha_wilcox.RDS', 'pcoa.RDS', 'pairwise_dist.RDS', 'procrustes.RDS', 'permanova.RDS')
+proc_files <- c('ps_raw.RDS', 'ps_rare.RDS', 'exclusions.tsv', 'coverage.tsv')
+div_files <- c('alpha_plot_data.RDS', 'alpha_wilcox.RDS', 'alpha_wilcox_common.RDS', 'pcoa.RDS', 'pairwise_dist.RDS',
+               'procrustes.RDS', 'permanova.RDS', 'permanova_common.RDS')
 dir.create('logs', showWarnings = FALSE)
 
 source('scripts/00_config.R')
@@ -187,10 +188,23 @@ for (ds in complete) {
 write_rds(ps_raw.ls, 'Out/_Rdata/ps_raw.ls.RDS', compress = 'bz2')
 write_rds(ps_rare.ls, 'Out/_Rdata/ps_rare.ls.RDS', compress = 'bz2')
 
+# Inclusion rules (02_proc_data.R): samples kept per dataset x database and whether the table was kept (coverage.tsv);
+# one row per sample excluded from a table, with the rule (sample_exclusions.tsv)
+read_cache_tsv <- function(file) map(complete, \(ds) read_tsv(file.path(cache_root, ds, file), show_col_types = FALSE,
+                                                             col_types = cols(.default = 'c'))) %>% bind_rows() %>% type_convert()
+coverage <- read_cache_tsv('coverage.tsv')
+write_tsv(coverage, 'Out/_Rdata/coverage.tsv')
+write_tsv(read_cache_tsv('exclusions.tsv'), 'Out/_Rdata/sample_exclusions.tsv')
+if (any(!coverage$kept)) message('  tables left out by the coverage rule: ',
+                                 paste(with(filter(coverage, !kept), paste(Dataset, Database)), collapse = ', '))
+
 # alpha diversity (the Wilcoxon tests in Dataset, Database, Index order, as group_split() gave them on all datasets)
 alpha_div <- list()
 alpha_div[['plot_data']] <- map(complete, read_cache, file = 'alpha_plot_data.RDS') %>% bind_rows()
 alpha_div[['wilcox_tests']] <- map(complete, read_cache, file = 'alpha_wilcox.RDS') %>% bind_rows() %>%
+  arrange(Dataset, Database, Index)
+# sensitivity analysis: the samples common to every table of a dataset
+alpha_div[['wilcox_tests_common']] <- map(complete, read_cache, file = 'alpha_wilcox_common.RDS') %>% bind_rows() %>%
   arrange(Dataset, Database, Index)
 write_rds(alpha_div, 'Out/_Rdata/alpha_div.RDS', compress = 'gz')
 
@@ -207,6 +221,8 @@ write_rds(procrustes_tests, 'Out/_Rdata/procrustes.RDS', compress = 'gz')
 
 permanova.ds <- map(complete, read_cache, file = 'permanova.RDS') %>% bind_rows()
 write_rds(permanova.ds, 'Out/_Rdata/permanova.ds.RDS', compress = 'gz')
+permanova_common.ds <- map(complete, read_cache, file = 'permanova_common.RDS') %>% bind_rows()
+write_rds(permanova_common.ds, 'Out/_Rdata/permanova_common.ds.RDS', compress = 'gz')
 
 # Dataset labels with n for the figures (moved from 03_diversity_metrics.R): n = samples in the Wilcoxon tests
 dataset_names_n_tibble <- alpha_div[['wilcox_tests']] %>%
@@ -228,5 +244,5 @@ names(dataset_names_n_lookup) <- dataset_names_n_tibble$Dataset
 dataset_names_n_lookup %<>% .[names(dataset_names)] %>% .[!is.na(.)]
 write_rds(dataset_names_n_lookup, 'Out/_Rdata/dataset_names_n_lookup_alphadiv.RDS')
 
-message('### Written to Out/_Rdata/: ps_raw.ls, ps_rare.ls, alpha_div, pcoa_noVST.ls, pairwise_dist, procrustes, ',
-        'permanova.ds, dataset_names_n_lookup_alphadiv (.RDS)')
+message('### Written to Out/_Rdata/: ps_raw.ls, ps_rare.ls, coverage.tsv, sample_exclusions.tsv, alpha_div, pcoa_noVST.ls, ',
+        'pairwise_dist, procrustes, permanova.ds, permanova_common.ds, dataset_names_n_lookup_alphadiv (.RDS)')

@@ -199,14 +199,14 @@ these_indices <- c(
   Hill_2 = 'Inverse Simpson',
   Tail = 'Tail')
 
-# One colour per index (Okabe-Ito; 1.5.alpha_rank_consistency)
+# One colour per index (Okabe-Ito; Figure S10, rank consistency)
 index_colours <- c(
   Richness = '#000000',
   Shannon = '#E69F00',
   `Inverse Simpson` = '#56B4E9',
   Tail = '#009E73')
 
-# Triads of 21_compare_alpha.R: abundance type > reference > c(Database = label);
+# Triads of the alpha comparisons (20_alpha_data.R): abundance type > reference > c(Database = label);
 # the loop repeats the first method (sylph, common to all triads) as last axis
 alpha_triads <- list(
   `Sequence abundances` = list(
@@ -223,6 +223,27 @@ alpha_triads <- list(
       SYLPH_gtdb_rs220_Tax = 'sylph (GTDB)',
       MPA_db2025 = 'MetaPhlAn 4',
       MOTUS4 = 'mOTUs 4')))
+
+# Manuscript outputs (file names are hardcoded in each script):
+#   Out/Manuscript/Figures/FigureN.pdf + Submission/FigN.tif   main figures (save_main_figure())
+#   Out/Manuscript/Tables/TableN.html                          main tables
+#   Out/Manuscript/Supp/Figures/FigureSN.pdf, Supp/Tables/TableSN.html
+#   -> compiled into SupplementaryFigures.pdf and SupplementaryTables.pdf by scripts/90_supplement.R
+for (d in c('Figures', 'Submission', 'Tables', 'Supp/Figures', 'Supp/Tables')) {
+  dir.create(file.path('Out/Manuscript', d), recursive = TRUE, showWarnings = FALSE)
+}
+
+# Main figure n: vector PDF + LZW TIFF at 300 dpi for submission. width, height: final size in mm, within the PLOS
+# Comp Biol limits (19.05 x 22.23 cm). TIFF rather than EPS: EPS drops transparency (e.g. the ellipses of Fig 2).
+# scaling < 1: the figure is laid out on a larger canvas (width / scaling x height / scaling) and shrunk to the final
+# size, so text and lines shrink with it (ragg's scaling). The PDF keeps the larger canvas (same layout, vector).
+save_main_figure <- function(plot, n, width, height, scaling = 1) {
+  if (width > 190.5 || height > 222.25) stop('Figure ', n, ': ', width, ' x ', height, ' mm exceeds PLOS limits (190.5 x 222.25 mm)')
+  ggplot2::ggsave(sprintf('Out/Manuscript/Figures/Figure%d.pdf', n), plot, width = width / scaling, height = height / scaling,
+                  units = 'mm', bg = 'white')
+  ggplot2::ggsave(sprintf('Out/Manuscript/Submission/Fig%d.tif', n), plot, width = width, height = height, units = 'mm',
+                  device = ragg::agg_tiff, res = 300, scaling = scaling, compression = 'lzw', bg = 'white')
+}
 
 # 6. Samples --------------------------------------------------------------
 

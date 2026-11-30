@@ -49,4 +49,4 @@ ident %>%
         panel.grid.minor = element_blank(), panel.grid.major.y = element_blank(),
         legend.position = 'bottom')
 
-ggsave('Out/Manuscript/S.identifiability_ridges.pdf', width = 240, height = 110, units = 'mm')
+ggsave('Out/Manuscript/Supp/Figures/FigureS2.pdf', width = 240, height = 110, units = 'mm')

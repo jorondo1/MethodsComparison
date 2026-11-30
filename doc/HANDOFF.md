@@ -2,25 +2,34 @@
 
 Read at the start of a session and keep it current. Open items: `doc/TODO.md`. Older logs: `git log -p -- doc/HANDOFF.md`.
 
-## Current state (2026-11-26, Mac)
+## Current state (2026-11-30, Mac)
 
-- **Scripts renamed** (two-digit stages; x0 = shared helpers of a stage). After `git pull` on the HPC, use the new names:
-  - `0_config` → `00_config`, `0_run_all` → `01_run_all`, `0_proc_data` → `02_proc_data`, `1_diversity_metrics` → `03_diversity_metrics`;
-  - `6.2_dataset_summary` → `11_dataset_summary`, `6.1_Identifiability` → `12_identifiability`, `10_benchmark_plot` → `13_benchmark_plot`;
-  - 21/22 (comparisons) and 30/31/32 (tests) are unchanged.
-- **mOTUs no longer rarefied** (`02_proc_data.R`): converted to proportions (× 100), like MetaPhlAn. Why: `doc/METHODS.md`, "Rarefaction".
-  - The Mac reran `03_diversity_metrics.R` for all 12 datasets from the synced `ps_raw.ls` / `ps_rare.ls` (2026-11-12). The Mac's `Out/_Rdata/*.RDS` are rebuilt from that; the old ones are in `Out/_Rdata/pre_motus_unrarefied_2026-11-26/`.
-  - The HPC's objects are now stale. The Mac rerun changed only mOTUs results, plus `Simpson`: the Mac's mgx.tools 0.1.2 returns Σp² instead of 1 − Σp². Check `packageVersion('mgx.tools')` on the HPC before the rerun (`TODO.md`).
-- Methods changes for the manuscript: `doc/METHODS.md`. Open items: `doc/TODO.md`.
-- The resource benchmark is finished (60 samples × 17 tools, sourmash 4.9.4); details are in the previous version of this file (`git log -p -- doc/HANDOFF.md`).
+- **Ready for a full HPC rerun.** All the changes below are in the scripts; none of the HPC or Mac objects include the last three.
+  - mOTUs not rarefied: proportions (× 100), like MetaPhlAn (`scripts/02_proc_data.R`, 2026-11-26).
+  - **Inclusion rules** (`02_proc_data.R`, between `ps_raw` and `ps_rare`; `ps_raw` stays unfiltered). Parsing no longer filters anything: `assemble_phyloseq()`'s hidden 100-count floor is off (`parse_merged.R`).
+    1. profile ≥ 100 mOTUs inserts / ≥ 1,000 counts for Kraken, sourmash and sylph Seq (sylph Tax follows Seq; MetaPhlAn has no counts, so no minimum);
+    2. a table needs ≥ 50 % of the dataset's samples.
+    - No sequencing-depth rule: considered and dropped (`METHODS.md` §2).
+    - Writes `cache/<DS>/exclusions.tsv` and `coverage.tsv`, assembled into `Out/_Rdata/sample_exclusions.tsv` and `coverage.tsv`.
+  - **Common-sample tests** (`03_diversity_metrics.R`): Wilcoxon and PERMANOVA also run on the samples kept in every table of a dataset (`alpha_wilcox_common.RDS`, `permanova_common.RDS`; assembled into `alpha_div$wilcox_tests_common` and `Out/_Rdata/permanova_common.ds.RDS`). PERMANOVA tables now have an `n` column.
+  - sourmash GTDB r220 name for Oilfield, Grapevine and Horse (`dataset_fixes()`).
+- Mac checks:
+  - dry run of the rules on Moss, Bee, AD_Skin and Maple: the exclusions are as expected (`doc/METHODS.md` §2, "Inclusion rules");
+  - the refactored tests reproduce the current Wilcoxon and PERMANOVA results exactly (P19_Gut, Bee).
+- `21_compare_alpha` split into `20_alpha_data.R`, `21_compare_alpha_stats.R` (run first) and `21_compare_alpha_plots.R` (Mac only).
+- Output reorganisation (Mac, figure scripts + `90_supplement.R`): see `TODO.md`.
 
 ## Task for the next HPC session
 
-1. `git pull` (branch `benchmark`). `scripts/02_proc_data.R` and `03_diversity_metrics.R` changed: PERMANOVA now uses `parallel = availableCores()`.
-2. Rerun every dataset in `scripts/01_run_all.R`: set `rerun <- datasets`. This also covers the pending sourmash GTDB r220 fix for Oilfield, Grapevine and Horse (`TODO.md`).
-   - Heavy: run it through `sbatch`, not on the login node.
-   - Check one log for `Skipping rarefaction for: <DS> MOTUS4 (counts to proportions)`.
-3. Then the Mac syncs (`scripts/utils/sync_from_hpc.sh`), which replaces its local rerun.
+1. `git pull` (branch `benchmark`), after the user commits and pushes.
+2. **No profiling job is needed.** AD_Skin SRR20002432 (48k read pairs) has no sylph or MetaPhlAn sample in the tables, but both tools ran: sylph detected 0 % of reads, and MetaPhlAn found only *Candida albicans* (removed with the eukaryotes). Rerunning them would give the same empty profiles.
+3. Check `packageVersion('mgx.tools')` (Mac: 0.1.2, whose Simpson is Σp²; `TODO.md`).
+4. `rerun <- datasets` is set in `scripts/01_run_all.R`. Run it with `sbatch` (heavy; `module load StdEnv/2023 r/4.4.0`). PERMANOVA now runs twice per table.
+5. Check the logs:
+   - `logs/run_all_<DS>_02_proc_data.log`: `Inclusion rules:` lines (samples kept per table, `TABLE LEFT OUT`) and `Skipping rarefaction for: <DS> MOTUS4 (counts to proportions)`;
+   - `logs/run_all_<DS>_03_diversity_metrics.log`: `Common samples (...)`.
+6. Report back the tables left out (`Out/_Rdata/coverage.tsv`, `kept == FALSE`), the Horse rows, and the common-sample n per dataset.
+7. Then the Mac syncs (`scripts/utils/sync_from_hpc.sh`) and regenerates the figures and the supplement.
 
 ## Sync to the Mac
 
@@ -28,13 +37,16 @@ From the Mac repo root: `bash scripts/utils/sync_from_hpc.sh <user@host>` (`--dr
 
 ## Next steps on the Mac
 
-- Regenerate all figures and tables (`11_`–`13_`, `21_`, `22_`, `31_`, `32_`) once the rerun is assembled; recompute the mOTUs numbers in the text (`TODO.md`).
+- After the sync, run in order: `11_dataset_summary`, `12_identifiability`, `13_benchmark_plot`, `21_compare_alpha_stats`, `21_compare_alpha_plots`, `22_compare_beta`, `31_test_alpha`, `32_test_beta`, then `90_supplement` (compiles the supplement; Chrome, or Brave on this Mac, prints the HTML tables).
+- Outputs (2026-11-30): `Out/Manuscript/Figures/Figure1–6.pdf`, `Submission/Fig1–6.tif` (PLOS: 190 mm wide, 300 dpi, LZW), `Tables/Table1.html`, `Supp/Figures/FigureS1–S13.pdf`, `Supp/Tables/TableS1–S9.html`, `SupplementaryFigures.pdf`, `SupplementaryTables.pdf`. Old outputs: `Out/Manuscript/archive_2026-11-30/`.
+- Recompute the mOTUs numbers in the text (`TODO.md`).
 
 ## Decisions on record
 
 - **Samples:** every post-QC sample enters the diversity comparisons; samples without metadata only drop out of the Wilcoxon tests and PERMANOVA. `scripts/src/dropped_samples.tsv` removes samples from everything (P19_Gut controls and mock, PD's 5 SP/SC runs, AD_Skin's 78 runs without metadata). 2,216 samples post-QC, 2,185 with metadata.
-- **Rarefaction** (2026-11-16): at the minimum sample, per dataset × database; no depth floor; single seeded draw with replacement. A sensitivity analysis with an outlier rule (< 10 % of the table median) may come later.
+- **Rarefaction** (2026-11-16): at the minimum sample, per dataset × database, after the inclusion rules (so ≥ 1,000); single seeded draw with replacement. A sensitivity analysis with an outlier rule (< 10 % of the table median) may come later.
 - **mOTUs** (2026-11-26): not rarefied, analysed as proportions, like MetaPhlAn and sylph tax.
+- **Inclusion rules** (2026-11-30): profile ≥ 100 mOTUs inserts / ≥ 1,000 counts (Kraken, sourmash, sylph Seq); table coverage ≥ 50 % (provisional; revisit if reviewers ask); common-sample sensitivity tests. No depth rule.
 - **Benchmark:** every job on cp0359 (c-3t), so the hardware is identical. Cost model: Gamma GLM, identity link (variance grows with the mean; `a` = overhead per sample). Kraken's index copy (< 0.15 CPU-h per dataset) is left out.
 - **Planned:** a supplementary sample table (per sample: post-QC reads, group, why it was dropped, presence per database after rarefaction).
 

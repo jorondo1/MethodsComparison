@@ -3,10 +3,11 @@
 # Output in the same folder:
 #   resource_use.tsv         one row per sample x step: CPU-hours, wall time, peak memory
 #   cost_model.tsv           per method: overhead per sample (a), CPU-hours per Gbp (b), 95 % CIs, peak memory
-#   benchmark_resources.pdf  A: CPU-hours per sample against Gbp, with the fit; B: peak memory per step
+# and Figure 6 (Out/Manuscript/Figures/Figure6.pdf + Submission/Fig6.tif; A: CPU-hours per sample against Gbp, with the
+# fit; B: peak memory per step) and Table S9 (cost model).
 # Usage, from the repo root: Rscript scripts/13_benchmark_plot.R
 
-pacman::p_load(tidyverse, patchwork, magrittr)
+pacman::p_load(tidyverse, patchwork, magrittr, kableExtra)
 source("scripts/00_config.R") # methods (colours)
 
 dir <- "Out/benchmark"
@@ -219,9 +220,24 @@ resources <- free(fit_plot, type = "label") / mem_plot +
   plot_layout(widths = c(3, 2), guides = "collect") +
   plot_annotation(tag_levels = "A"); resources
 
-ggsave(file.path(dir, "benchmark_resources.pdf"), 
-       plot = resources, bg = 'white', units = 'px',
-       width = 2600, height = 2200)
+# Figure 6 (laid out at 220 x 186 mm, as before: 2600 x 2200 px at 300 dpi)
+save_main_figure(resources, 6, width = 190, height = 160.7, scaling = 190 / 220.1)
+
+# Table S9: cost model per method
+model %>%
+  transmute(Method,
+            a = sprintf('%.3f [%s, %s]', a, ifelse(is.na(a_lo), '-', sprintf('%.3f', a_lo)), ifelse(is.na(a_hi), '-', sprintf('%.3f', a_hi))),
+            b = sprintf('%.4f [%.4f, %.4f]', b, b_lo, b_hi),
+            n_samples, Mem = sprintf('%.1f (%.1f)', Mem_GB_median, Mem_GB_max)) %>%
+  kable(col.names = c('Method', 'Overhead per sample, a (CPU-h) [95 % CI]', 'CPU-h per Gbp, b [95 % CI]', 'Samples',
+                      'Peak memory, GB: median (max)'),
+        caption = paste(
+          'Table S9. Computational cost per sample: CPU-hours = a + b x Gbp of input (Gamma GLM, identity link; Wald 95 %',
+          'intervals). a = 0 without an interval: fit through the origin (no measurable overhead). sylph and sourmash runs',
+          'include the sketching step; Kraken-Bracken pools the 3 confidence thresholds, which cost the same.',
+          'All jobs ran on the same node type.')) %>%
+  kable_styling(bootstrap_options = c('striped', 'hover', 'condensed', 'responsive')) %>%
+  save_kable('Out/Manuscript/Supp/Tables/TableS9.html')
 
 
 memory %>% 

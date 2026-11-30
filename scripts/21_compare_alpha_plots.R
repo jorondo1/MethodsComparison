@@ -1,5 +1,7 @@
-pacman::p_load(magrittr, tidyverse, patchwork, ggh4x, ggridges, kableExtra, PairedData)
-source('scripts/00_config.R')
+# Alpha-diversity comparison, figures: Fig 1 (Shannon), Figs S3-S5 (the other indices), S6-S9 (pair matrices of the
+# databases) and S10 (rank consistency, from Out/_Rdata/alpha_stats.RDS: run 21_compare_alpha_stats.R first).
+pacman::p_load(magrittr, tidyverse, patchwork, ggh4x, ggridges)
+source('scripts/20_alpha_data.R')
 
 #   $$\ $$\         $$$$$$$$\ $$$$$$\  $$$$$$\              $$\
 #   $$ \$$ \        $$  _____|\_$$  _|$$  __$$\           $$$$ |
@@ -9,59 +11,6 @@ source('scripts/00_config.R')
 # \_$$  $$  _|      $$ |        $$ |  $$ |  $$ |            $$ |
 #   $$ |$$ |        $$ |      $$$$$$\ \$$$$$$  |$$\       $$$$$$\
 #   \__|\__|        \__|      \______| \______/ \__|      \______|
-
-# How much does each sample's alpha diversity move from one method to the next?
-# Methods come in triads (alpha_triads, 00_config.R), each drawn as a closed loop (A -> B -> C -> A) so that
-# every pair is adjacent once. Within a triad, only samples profiled by all 3 databases are kept.
-# Differences are compared on indices scaled within dataset x database (median/MAD).
-
-axis_desc <- c(
-  Richness = 'Richness',
-  Shannon = 'Shannon entropy',
-  Hill_2 = 'Inverse Simpson index',
-  Tail = 'Tail statistic')
-
-# One row per database: triad, position in the loop, labels
-triads <- imap_dfr(alpha_triads, \(refs, type) 
-                   imap_dfr(refs, \(dbs, ref)
-                            tibble(
-                              Type = type, 
-                              Triad = ref, 
-                              Database = names(dbs), 
-                              Method = unname(dbs), pos = seq_along(dbs)))) 
-triad_colours <- setNames(c('#2a78d6', '#eb6834', '#1baf7a'), unique(triads$Triad))
-
-alpha_div <- read_rds('Out/_Rdata/alpha_div.RDS')[['plot_data']] %>%
-  filter(
-    Dataset %in% these_datasets, 
-    Database %in% triads$Database, 
-    Index %in% names(these_indices)) %>%
-  group_by(Dataset, Database, Index) %>%
-  # MAD is 0 when most samples share one value (Moss, sylph RefSeq: 64 % single-species): fall back to the SD
-  mutate(z = (Index_value - median(Index_value)) / if_else(mad(Index_value) > 0, mad(Index_value), sd(Index_value)),
-         pct = percent_rank(Index_value)) %>%
-  ungroup()
-
-# Samples profiled by all 3 databases of a triad
-triad_dat <- alpha_div %>%
-  inner_join(triads, by = 'Database') %>%
-  group_by(Index, Triad, Dataset, Sample) %>% filter(n() == 3) %>%
-  group_by(Index, Triad) %>% mutate(n = n_distinct(Dataset, Sample)) %>% ungroup()
-
-# Loop segments 1 -> 2, 2 -> 3, 3 -> 1 (the last one ends on the repeated first axis, x = 4)
-segments <- triad_dat %>%
-  inner_join(
-    triad_dat %>% 
-      select(Index, Triad, Dataset, Sample, pos_b = pos, 
-             Method_b = Method, value_b = Index_value, z_b = z),
-    by = c('Index', 'Triad', 'Dataset', 'Sample'), relationship = 'many-to-many') %>%
-  filter(pos_b == pos %% 3 + 1) %>%
-  mutate(dz = abs(z_b - z),
-         Strip = if_else(
-           # two origins for the strip label
-           Type == 'Taxonomic abundances',
-           paste0(Type, ' (n = ', n, ')'),
-           paste0(Triad, ' (n = ', n, ')')))
 
 # PANELS A-C : one closed loop per triad, one segment per sample and pair -------------
 # Alpha = |difference in scaled index|; strongest changes drawn last (on top).
@@ -143,16 +92,14 @@ alpha_figs <- imap(these_indices, function(label, idx) {
 
 alpha_figs$Shannon
 # Figure 1 : Shannon
-ggsave('Out/Manuscript/1.1.alpha_diff_Shannon.pdf', alpha_figs$Shannon,
-       width = 190, height = 200, units = 'mm')
-ggsave('Out/Manuscript/PLOS/Fig1.tiff', alpha_figs$Shannon, device = 'tiff', compression = 'lzw',
-       bg = 'white', width = 190, height = 200, units = 'mm', dpi = 300)
+save_main_figure(alpha_figs$Shannon, 1, width = 190, height = 200)
 
-# Figure SUPP : the same for the other indices
-iwalk(alpha_figs[names(alpha_figs) != 'Shannon'], \(p, idx)
-      ggsave(paste0('Out/Manuscript/1.2.alpha_diff_', idx, '.pdf'), p, width = 190, height = 200, units = 'mm'))
+# Figures S3-S5 : the same for the other indices
+supp_alpha_figs <- c(Richness = 'FigureS3', Hill_2 = 'FigureS4', Tail = 'FigureS5')
+iwalk(supp_alpha_figs, \(fig, idx)
+      ggsave(paste0('Out/Manuscript/Supp/Figures/', fig, '.pdf'), alpha_figs[[idx]], width = 190, height = 200, units = 'mm'))
 
-# Figure SUPP : pair matrix of the databases ----------------------------
+# Figures S6-S9 : pair matrix of the databases ----------------------------
 # Lower: within-dataset percentiles, one point per sample (diagonal = same rank with both databases).
 # Upper: Spearman rho per dataset (bar = median). Samples profiled by both databases of each pair.
 db_labels <- method_label(triads$Database)
@@ -187,94 +134,18 @@ pair_matrix <- function(idx) {
     theme(!!!strip_theme, panel.spacing = unit(0.2, 'lines'), legend.position = 'bottom')
 }
 
-iwalk(these_indices, \(label, idx)
-      ggsave(paste0('Out/Manuscript/1.3.alpha_pairs_', idx, '.pdf'), pair_matrix(idx), width = 250, height = 255, units = 'mm'))
+# Figures S6-S9
+pair_matrix_figs <- c(Richness = 'FigureS6', Shannon = 'FigureS7', Hill_2 = 'FigureS8', Tail = 'FigureS9')
+iwalk(pair_matrix_figs, \(fig, idx)
+      ggsave(paste0('Out/Manuscript/Supp/Figures/', fig, '.pdf'), pair_matrix(idx), width = 250, height = 255, units = 'mm'))
 
-# Pitman-Morgan tests -----------------------------------------------------
-# Do two method pairs differ in the variance of their per-sample differences (scaled index)?
-# Paired test on the samples common to both pairs; Holm across all indices and pairs of pairs.
-# Sensitivity: only samples profiled by all 9 databases.
+# Figure S10 : rank-order consistency (21_compare_alpha_stats.R), all samples --------------
+stats_file <- 'Out/_Rdata/alpha_stats.RDS'
+if (!file.exists(stats_file) || file.mtime(stats_file) < file.mtime('Out/_Rdata/alpha_div.RDS'))
+  stop(stats_file, ' missing or older than alpha_div.RDS: run scripts/21_compare_alpha_stats.R first')
+rank_consistency <- read_rds(stats_file)$rank_consistency %>% filter(Samples == 'All samples')
 
-pair_diffs <- segments %>%
-  transmute(Index, Dataset, Sample, diff = z - z_b,
-            Pair = paste0(Triad, ': ', if_else(pos < pos_b, paste(Method, 'vs', Method_b), paste(Method_b, 'vs', Method))))
-
-pitman_morgan <- function(diffs) {
-  diffs %>%
-    group_by(Index) %>%
-    group_modify(\(d, k) {
-      wide <- pivot_wider(d, id_cols = c(Dataset, Sample), names_from = Pair, values_from = diff)
-      map_dfr(combn(unique(d$Pair), 2, simplify = FALSE), \(p) {
-        sub <- wide %>% select(all_of(p)) %>% drop_na()
-        tibble(pair_1 = p[1], pair_2 = p[2], n = nrow(sub),
-               var_1 = var(sub[[1]]), var_2 = var(sub[[2]]),
-               p = Var.test(sub[[1]], sub[[2]], paired = TRUE)$p.value)
-      })
-    }) %>%
-    ungroup() %>%
-    mutate(p_adj = p.adjust(p, method = 'holm'))
-}
-
-all_9 <- alpha_div %>%
-  group_by(Index, Dataset, Sample) %>% filter(n_distinct(Database) == nrow(triads)) %>%
-  ungroup() %>% distinct(Index, Dataset, Sample)
-
-pitman <- bind_rows(
-  `All samples` = pitman_morgan(pair_diffs),
-  `Samples in all 9 databases` = pitman_morgan(semi_join(pair_diffs, all_9, by = c('Index', 'Dataset', 'Sample'))),
-  .id = 'Samples') %>%
-  mutate(Index = these_indices[Index])
-
-pitman %>%
-  select(Samples, Index, pair_1, pair_2, n, var_1, var_2, p_adj) %>%
-  mutate(across(c(var_1, var_2), ~ round(.x, 3)), p_adj = signif(p_adj, 3)) %>%
-  kable() %>%
-  kable_styling(bootstrap_options = c('striped', 'hover', 'condensed', 'responsive')) %>%
-  save_kable('Out/Manuscript/alpha_pitman.html')
-
-# p values: one pair of pairs per row, index x sample set as columns
-pitman %>%
-  mutate(column = paste0(Index, if_else(Samples == 'All samples', '', ' (all 9)'))) %>%
-  pivot_wider(id_cols = c(pair_1, pair_2), names_from = column, values_from = p_adj) %>%
-  kable(format = 'simple', digits = 3) %T>%
-  print() %>%
-  writeLines('Out/Manuscript/1.4.alpha_pitmanMorgan.txt')
-
-
-# Rank-order consistency of samples within triads x datasets ----
-
-# Per dataset (pooled datasets would be ranked apart easily), triad and index: do the 3 methods rank the samples alike?
-# Ranks only, so a method that gives systematically higher diversity (database, sensitivity parameter) doesn't count.
-# Figure: range of the 3 pairwise Spearman rho of a triad. Table: Kendall's W (one summary per triad;
-# for 3 methods, W = (2 * mean pairwise rho + 1) / 3) and the rho range.
-# Ties (Richness, near-single-species samples): midranks, + Kendall's tie correction for W (correct = TRUE).
-# No p-values: every method profiles the same metagenomes, so "no agreement" is not a plausible null.
-
-rank_consistency <- triad_dat %>%
-  group_by(Index, Triad, Dataset) %>%
-  group_modify(\(d, k) {
-    ratings <- d %>%
-      pivot_wider(id_cols = Sample, names_from = Database, values_from = Index_value) %>%
-      select(-Sample)
-    rho <- cor(ratings, method = 'spearman') # midranks for ties
-    rho <- rho[lower.tri(rho)]
-    tibble(n = nrow(ratings),
-           W = DescTools::KendallW(ratings, correct = TRUE),
-           rho_min = min(rho), rho_max = max(rho), rho_mean = mean(rho))
-  }) %>%
-  ungroup() %>%
-  mutate(Index = factor(these_indices[Index], these_indices),
-         Triad = factor(Triad, unique(triads$Triad)))
-
-rank_consistency %>%
-  arrange(Index, Triad, factor(Dataset, these_datasets)) %>%
-  transmute(Index, Triad, Dataset = dataset_names[Dataset], n,
-            W = round(W, 3), `rho min` = round(rho_min, 3), `rho max` = round(rho_max, 3)) %>%
-  kable() %>%
-  kable_styling(bootstrap_options = c('striped', 'hover', 'condensed', 'responsive')) %>%
-  save_kable('Out/Manuscript/alpha_rank_consistency.html')
-
-# Figure SUPP : datasets sorted by median rho within host group (least consistent at the bottom),
+# Datasets sorted by median rho within host group (least consistent at the bottom),
 # one bar per index spanning its 3 pairwise rho
 rank_dat <- rank_consistency %>%
   mutate(Host = if_else(Dataset %in% human_datasets, 'Human', 'Non-human'),
@@ -303,4 +174,4 @@ rank_plot <- rank_dat %>%
     panel.grid.major.y = element_blank(),
     legend.position = 'bottom'); rank_plot
 
-ggsave('Out/Manuscript/1.5.alpha_rank_consistency.pdf', rank_plot, width = 240, height = 160, units = 'mm')
+ggsave('Out/Manuscript/Supp/Figures/FigureS10.pdf', rank_plot, width = 240, height = 160, units = 'mm')

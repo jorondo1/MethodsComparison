@@ -1,6 +1,6 @@
 library(pacman)
 p_load(magrittr, mgx.tools, # devtools::install_github("jorondo1/mgx.tools")
-       tidyverse, ggh4x)
+       tidyverse, ggh4x, kableExtra)
 
 source("scripts/00_config.R")
 source("scripts/30_test_plots.R")
@@ -33,11 +33,39 @@ permanova.plot <- method_rows_plot(
     labels = scales::label_number(drop0trailing = TRUE),
     expand = expansion(mult = 0.03)); permanova.plot
 
-ggsave('Out/Manuscript/4.beta_permanova.pdf',
-       plot = permanova.plot,
-       bg = 'white',
-       width = 2000, height = 2000,
-       units = 'px', dpi = 280)
+# Table S8: R2 [p] per dataset (rows) and method (columns), on all samples and, as a sensitivity analysis, on the samples
+# kept in every table of the dataset (03_diversity_metrics.R; skipped until the HPC objects have them)
+permanova_cells <- function(res) {
+  # two lines per cell (R2, then p), so that the table fits a landscape page
+  method_rows_data(res) %>% mutate(value = sprintf('%.3f<br><span style="color:#666">%s</span>', R2, fmt_p(p)))
+}
+common_file <- 'Out/_Rdata/permanova_common.ds.RDS'
+permanova_common <- if (file.exists(common_file)) permanova_cells(read_rds(common_file)) else {
+  message(common_file, ' not found (HPC rerun pending): Table S8 shows all samples only')
+  NULL
+}
+db_order <- intersect(methods$Database, permanova.pdat$Database)
+permanova_rows <- bind_rows(
+  `All samples` = mutate(permanova_cells(permanova.ds), n_label = NA_character_),
+  `Same samples in every table` = if (!is.null(permanova_common)) mutate(permanova_common, n_label = paste0(' (n = ', n, ')')),
+  .id = 'Samples') %>%
+  mutate(order = match(Dataset, these_datasets), Dataset = paste0(dataset_names[Dataset], coalesce(n_label, ''))) %>%
+  select(Samples, order, Dataset, Database, value) %>%
+  pivot_wider(names_from = Database, values_from = value) %>%
+  arrange(Samples, order) %>%
+  select(Samples, Dataset, any_of(db_order))
+
+options(knitr.kable.NA = '')
+permanova_rows %>%
+  select(-Samples) %>%
+  kable(format = 'html', escape = FALSE, col.names = c('Dataset', method_label(names(permanova_rows)[-(1:2)])),
+        caption = paste(
+          'Table S8. PERMANOVA (Bray-Curtis, 9,999 permutations) between the two groups of each dataset: R2 and p.',
+          'All samples: every sample with a group in the table; same samples in every table (sensitivity analysis):',
+          'the samples with a group kept in every table of the dataset.')) %>%
+  kable_styling(bootstrap_options = c('striped', 'hover', 'condensed', 'responsive')) %>%
+  pack_rows(index = table(factor(permanova_rows$Samples, unique(permanova_rows$Samples)))) %>%
+  save_kable('Out/Manuscript/Supp/Tables/TableS8.html')
 
 # Example: PCoA -----------------------------------------------------------
 
@@ -110,6 +138,4 @@ fig5 <- plot_grid(
   label_size = 14,
   label_x = 0, hjust = 0); fig5
 
-save_figure(fig5,
-            pdf_path = 'Out/Manuscript/4.beta_permanova_example.pdf',
-            eps_path = 'Out/Manuscript/PLOS/Fig5.eps')
+save_test_figure(fig5, 5)

@@ -23,11 +23,14 @@ rsync -avum -e "ssh -i $SSH_KEY" "$@" \
 	--include='/Out/_Rdata/' \
 	--include='/Out/_Rdata/ps_raw.ls.RDS' \
 	--include='/Out/_Rdata/ps_rare.ls.RDS' \
+	--include='/Out/_Rdata/coverage.tsv' \
+	--include='/Out/_Rdata/sample_exclusions.tsv' \
 	--include='/Out/_Rdata/alpha_div.RDS' \
 	--include='/Out/_Rdata/pcoa_noVST.ls.RDS' \
 	--include='/Out/_Rdata/pairwise_dist.RDS' \
 	--include='/Out/_Rdata/procrustes.RDS' \
 	--include='/Out/_Rdata/permanova.ds.RDS' \
+	--include='/Out/_Rdata/permanova_common.ds.RDS' \
 	--include='/Out/_Rdata/dataset_names_n_lookup_alphadiv.RDS' \
 	--include='/Out/_Rdata/pcoa_BC_VST.ls.RDS' \
 	--include='/Out/_Rdata/pcoa_rAitchison.ls.RDS' \

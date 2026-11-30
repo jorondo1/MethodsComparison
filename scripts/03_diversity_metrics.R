@@ -1,5 +1,5 @@
-# Alpha and beta diversity of ONE dataset -> Out/_Rdata/cache/<DS>/ (alpha_plot_data, alpha_wilcox, pcoa,
-# pairwise_dist, procrustes, permanova .RDS). Reads cache/<DS>/ps_rare.RDS (scripts/02_proc_data.R).
+# Alpha and beta diversity of ONE dataset -> Out/_Rdata/cache/<DS>/ (alpha_plot_data, alpha_wilcox[_common], pcoa,
+# pairwise_dist, procrustes, permanova[_common] .RDS). Reads cache/<DS>/ps_rare.RDS (scripts/02_proc_data.R).
 # Usually run by scripts/01_run_all.R, which then assembles all datasets into the usual Out/_Rdata/*.RDS files
 # (and builds dataset_names_n_lookup_alphadiv.RDS, which needs all datasets).
 # By hand: Rscript scripts/03_diversity_metrics.R <dataset>   (or set DS <- '<dataset>' and source() this file)
@@ -84,27 +84,45 @@ alpha_div[['plot_data']] <-  imap(ps_rare.ls, function(ps_dataset.ls, dataset){
 # Set up parallel backend: availableCores() = the Slurm allocation on the HPC (detectCores() would count the whole node)
 plan(multisession, workers = availableCores())
 
-alpha_div[['wilcox_tests']] <- alpha_div[['plot_data']] %>%
-  filter(map_lgl(Dataset, has_groups), !is.na(Grouping_var)) %>%
-  group_by(Dataset, Database, Index) %>%
-  group_split() %>%
-  future_map_dfr(function(df) {
-    grp <- df %>% distinct(Dataset, Database, Index)
-    
-    wt <- wilcox_test(df, as.formula("Index_value ~ Grouping_var"),
-                      p.adjust.method = NULL) %>%
-      add_significance()
-    
-    we <- wilcox_effsize(df, as.formula("Index_value ~ Grouping_var"))
-    
-    bind_cols(grp, wt, we %>% dplyr::select(effsize, magnitude))
-  }, .options = furrr_options(seed = TRUE))
+# Sensitivity analysis (inclusion rule 4, 2026-11-30): the group tests again, on the samples with a group in every table
+# of the dataset, so that every tool is tested on the same samples (02_proc_data.R decides the tables and samples)
+common_samples <- alpha_div[['plot_data']] %>%
+  filter(!is.na(Grouping_var)) %>%
+  distinct(Database, Sample) %>%
+  count(Sample) %>%
+  filter(n == length(ps_rare.ls[[DS]])) %>%
+  pull(Sample)
+message('Common samples (with a group, in all ', length(ps_rare.ls[[DS]]), ' tables): ', length(common_samples))
+
+# Tables whose smaller group has fewer than 3 samples are skipped
+wilcox_tests <- function(plot_data) {
+  plot_data %>%
+    filter(map_lgl(Dataset, has_groups), !is.na(Grouping_var)) %>%
+    group_by(Dataset, Database, Index) %>%
+    filter(n_distinct(Grouping_var) == 2, min(table(Grouping_var)) >= 3) %>%
+    group_split() %>%
+    future_map_dfr(function(df) {
+      grp <- df %>% distinct(Dataset, Database, Index)
+
+      wt <- wilcox_test(df, as.formula("Index_value ~ Grouping_var"),
+                        p.adjust.method = NULL) %>%
+        add_significance()
+
+      we <- wilcox_effsize(df, as.formula("Index_value ~ Grouping_var"))
+
+      bind_cols(grp, wt, we %>% dplyr::select(effsize, magnitude))
+    }, .options = furrr_options(seed = TRUE))
+}
+
+alpha_div[['wilcox_tests']] <- wilcox_tests(alpha_div[['plot_data']])
+alpha_div[['wilcox_tests_common']] <- wilcox_tests(filter(alpha_div[['plot_data']], Sample %in% common_samples))
 
 # Reset to sequential when done
 plan(sequential)
 
 write_rds(alpha_div[['plot_data']], file.path(cache_dir, 'alpha_plot_data.RDS'), compress = 'gz')
 write_rds(alpha_div[['wilcox_tests']], file.path(cache_dir, 'alpha_wilcox.RDS'), compress = 'gz')
+write_rds(alpha_div[['wilcox_tests_common']], file.path(cache_dir, 'alpha_wilcox_common.RDS'), compress = 'gz')
 
 # (Dataset labels with n for the figures: built from all datasets in scripts/01_run_all.R)
 
@@ -178,35 +196,46 @@ procrustes_tests <- imap(pcoa.ls, function(dataset.ls, dataset) {
 write_rds(procrustes_tests, file.path(cache_dir, 'procrustes.RDS'), compress = 'gz')
 
 # 2.3. perMANOVA
-permanova.ds <- imap(pcoa.ls[map_lgl(names(pcoa.ls), has_groups)], function(pcoa_db.ls, ds) {
-  imap(pcoa_db.ls, function(pcoa, db) { # iterate over distances
-    
-    samData <- pcoa$metadata %>% 
-      mutate(Grouping_var = factor(!!sym(grouping_variable[[ds]]), 
-                                   labels = c("Group 1", "Group 2")))
-    # samples without a group are left out of the test (metadata rows are in the distance matrix's order)
-    grouped <- !is.na(samData$Grouping_var)
-    dist.mx <- as.dist(as.matrix(pcoa$dist.mx)[grouped, grouped])
-    samData <- samData[grouped, , drop = FALSE]
-    
-    # permanova (seeded: the permutations, hence p, are reproducible)
-    set.seed(1234)
-    res <- adonis2(formula = dist.mx ~ Grouping_var, 
-                   permutations = 9999,
-                   data = samData,
-                   na.action = na.exclude,
-                   parallel = availableCores())
-    
-    # parse r2 and p for each explanatory variable 
-    tibble(
-      Dataset = ds,
-      Database = db,       
-      R2 = res$R2[1],   
-      p = res$`Pr(>F)`[1]
-    ) %>% return()
-    
+# samples: NULL = every sample with a group; else only these (the common samples, sensitivity analysis above).
+# Tables whose smaller group has fewer than 3 samples are skipped.
+permanova_tests <- function(pcoa.ls, samples = NULL) {
+  imap(pcoa.ls[map_lgl(names(pcoa.ls), has_groups)], function(pcoa_db.ls, ds) {
+    imap(pcoa_db.ls, function(pcoa, db) { # iterate over distances
+
+      samData <- pcoa$metadata %>%
+        mutate(Grouping_var = factor(!!sym(grouping_variable[[ds]]),
+                                     labels = c("Group 1", "Group 2")))
+      # samples without a group are left out of the test (metadata rows are in the distance matrix's order)
+      grouped <- !is.na(samData$Grouping_var)
+      if (!is.null(samples)) grouped <- grouped & labels(pcoa$dist.mx) %in% samples
+      if (n_distinct(samData$Grouping_var[grouped]) < 2 || min(table(samData$Grouping_var[grouped])) < 3) return(NULL)
+      dist.mx <- as.dist(as.matrix(pcoa$dist.mx)[grouped, grouped])
+      samData <- samData[grouped, , drop = FALSE]
+
+      # permanova (seeded: the permutations, hence p, are reproducible)
+      set.seed(1234)
+      res <- adonis2(formula = dist.mx ~ Grouping_var,
+                     permutations = 9999,
+                     data = samData,
+                     na.action = na.exclude,
+                     parallel = availableCores())
+
+      # parse r2 and p for each explanatory variable
+      tibble(
+        Dataset = ds,
+        Database = db,
+        n = sum(grouped),
+        R2 = res$R2[1],
+        p = res$`Pr(>F)`[1]
+      ) %>% return()
+
+    }) %>% list_rbind()
   }) %>% list_rbind()
-}) %>% list_rbind()
+}
+
+permanova.ds <- permanova_tests(pcoa.ls)
+permanova_common.ds <- permanova_tests(pcoa.ls, common_samples)
 
 write_rds(permanova.ds, file.path(cache_dir, 'permanova.RDS'), compress = 'gz')
+write_rds(permanova_common.ds, file.path(cache_dir, 'permanova_common.RDS'), compress = 'gz')
 
