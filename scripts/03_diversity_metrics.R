@@ -45,10 +45,11 @@ alpha_div[['plot_data']] <-  imap(ps_rare.ls, function(ps_dataset.ls, dataset){
     #Estimate indices
     richness <- estimate_diversity(ps, 'Richness')
     shannon <- estimate_diversity(ps, 'Shannon')
-    simpson <- estimate_diversity(ps, 'Simpson')
     tail <- estimate_diversity(ps, 'Tail')
     h1 <- estimate_Hill(ps, 1)
     h2 <- estimate_Hill(ps, 2)
+    # Gini-Simpson (1 - sum p^2) from Hill 2 = 1 / sum p^2: mgx.tools' 'Simpson' changed meaning between versions (0.1.0: 1 - sum p^2; 0.1.2: sum p^2)
+    simpson <- 1 - 1 / h2
     
     # Dataframe with grouping variable
     samdat <- samdat_as_tibble(ps) %>% 

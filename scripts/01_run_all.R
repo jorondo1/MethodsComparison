@@ -21,7 +21,7 @@ library(pacman)
 p_load(tidyverse, magrittr, phyloseq)
 
 datasets <- c('P19_Saliva', 'P19_Gut', 'Moss', 'NAFLD', 'AD_Skin', 'RA_Gut', 'Bee', 'PD', 'Maple', 'Oilfield', 'Grapevine', 'Horse')
-rerun <- datasets # datasets to recompute even if their cache is complete. 2026-11-30: all (mOTUs unrarefied, inclusion rules, common-sample tests, sourmash rs220 name for Oilfield/Grapevine/Horse)
+rerun <- character(0) # datasets to recompute even if their cache is complete. 2026-11-30: all (mOTUs unrarefied, inclusion rules, common-sample tests, sourmash rs220 name for Oilfield/Grapevine/Horse), then Maple (mOTUs tables merged late), then Moss (MPA_db2022, MPA_db2023, KB90 restored in dataset_fixes())
 
 cache_root <- 'Out/_Rdata/cache'
 proc_files <- c('ps_raw.RDS', 'ps_rare.RDS', 'exclusions.tsv', 'coverage.tsv')

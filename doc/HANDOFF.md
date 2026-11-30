@@ -19,6 +19,16 @@ Read at the start of a session and keep it current. Open items: `doc/TODO.md`. O
 - `21_compare_alpha` split into `20_alpha_data.R`, `21_compare_alpha_stats.R` (run first) and `21_compare_alpha_plots.R` (Mac only).
 - Output reorganisation (Mac, figure scripts + `90_supplement.R`): see `TODO.md`.
 
+## HPC session 2026-11-30
+
+- Repo already matched `origin/benchmark` (fe3894261).
+- mgx.tools is 0.1.0 on the HPC. `03_diversity_metrics.R` now computes Simpson as `1 - 1/Hill_2` (Gini-Simpson), so it no longer depends on the mgx.tools version (checked: identical to `1 - 1/Hill_2` in all 12 datasets). Changes staged, not committed; `rerun` reset to `character(0)`.
+- Full rerun: job 410220 on bio (cv3401), done in 1 h, but **Maple was skipped**: its merged mOTUs 3/4 tables had never been built (88 profiles from 2026-11-07 present). Merged them (`merge_tables.sh --tools motus Maple`), set `rerun <- c('Maple')`, resubmitted: job 410233 (`logs/run_all_20261130b-410233.log`), done; all 12 datasets assembled. **Ready for the Mac sync (step 7).** Maple: mOTUs 3 54/88, mOTUs 4 58/88, KB90 59/88 (−29, as expected), sylph RefSeq 58/88; no Maple table left out; common samples 45.
+- Results of 410220 (11 datasets) match the `METHODS.md` expected list. Tables left out: Moss mOTUs 3/4; Bee mOTUs 3/4, KB90, KB90_GTDB; Horse sourmash RefSeq (99/744), sylph RefSeq Seq/Tax (140/744), KB90 (71/744). Horse mOTUs 3 587/744, mOTUs 4 682/744. Common-sample n: P19_Saliva 26, P19_Gut 21, Moss 85, NAFLD 31, AD_Skin 60, RA_Gut 168, Bee 34, PD 719, Oilfield 81, Grapevine 78, Horse 584.
+- **Moss MetaPhlAn 2022/2023 and KB90 restored** (3rd run, job 410255, `logs/run_all_20261130c-410255.log`, done). `dataset_fixes()` (`parse_merged.R`) had dropped them since 2024-10, a leftover from before their profiles were complete; this caused the Moss gaps in Figures 4–5 and Tables S4–S8. Now: MPA_db2022 and MPA_db2023 140/140 kept; KB90 64/140 (45.7 %), **left out by the coverage rule**. Moss common samples stay 85. Tables left out are now Moss mOTUs 3/4 and KB90, plus the Bee and Horse tables below.
+- Horse sylph RefSeq 140/744: all 744 samples were profiled. 597 profiles are header-only (0 % of reads detected), and 7 of the other 147 are under 1,000 counts. sylph GTDB rs220 detects ≥ 5 % of reads in all 744. This is a gap in reference coverage; no runs failed.
+- CPUs: bio (cv3401) is an AMD EPYC 7643 (Zen 3), faster per core than c-3t (cp0359, Xeon E7-8870 v3, Haswell). The benchmark stays on cp0359.
+
 ## Task for the next HPC session
 
 1. `git pull` (branch `benchmark`), after the user commits and pushes.

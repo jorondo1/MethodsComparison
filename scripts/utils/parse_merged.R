@@ -201,9 +201,8 @@ meta_parsing <- function(dsName, samData) {
 dataset_fixes <- function(dsName, ps, sam_data) {
   if (dsName == 'Moss') {
     ps[['SM_gtdb-rs214-rep_MAGs']] <- sam_data$moss.ps # sourmash GTDB 214 + the Moss MAGs, from the external RDS
-    ps$MPA_db2022 <- NULL
-    ps$MPA_db2023 <- NULL
-    ps$KB90 <- NULL
+    # MPA_db2022, MPA_db2023 and KB90 were dropped here from 2024-10 to 2026-11-30 (leftover from before their Moss
+    # profiles were complete); they now go through the inclusion rules like every other table
   }
   # Maple, Oilfield, Grapevine and Horse spell the GTDB rs220 representatives gather dir SM_gtdb-rs220-reps:
   # same database as the other datasets' SM_gtdb-rs220-rep, which is the name the figures use

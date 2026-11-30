@@ -95,7 +95,7 @@ Answers two reviewer points: rarefaction and excluded samples (comment 2), and "
   - Rule 3 leaves all 4 out of the same-sample tests, since none has a mOTUs profile.
 - Low counts reflect the reference, not the depth: Moss has a median of 9.8 M read pairs but only 51 mOTUs inserts per sample (5 per M pairs, against ~600 in human gut). So rules 1–2 exclude mainly mOTUs and KB90 in non-human datasets. **Delicate:** that is a result about reference coverage (D2M tools see little of these communities) and should be stated as such, not hidden.
 - Expected exclusions (Mac dry run 2026-11-30 on the pre-rerun tables; **check** after the HPC rerun, `Out/_Rdata/coverage.tsv`):
-  - Tables left out: Moss mOTUs 3 (3/140 samples) and mOTUs 4 (15/140); Bee mOTUs 3 and 4 (0/40), KB90 (5/40), KB90_GTDB (10/40); Horse sylph RefSeq and sourmash RefSeq (19–25 %), Horse KB90 (probably).
+  - Tables left out: Moss mOTUs 3 (3/140 samples), mOTUs 4 (15/140) and KB90 (64/140; observed 2026-11-30 once `dataset_fixes()` stopped dropping it); Bee mOTUs 3 and 4 (0/40), KB90 (5/40), KB90_GTDB (10/40); Horse sylph RefSeq and sourmash RefSeq (19–25 %), Horse KB90 (probably).
   - So Moss and Bee leave the tool-specific alpha triad, and Horse leaves the RefSeq triad.
   - Samples: Moss KB90_GTDB −20, Maple KB90 −29, Horse mOTUs 4 ≈ −62, AD_Skin mOTUs −8/−9 and KB90 −1.
 - Tables: `Out/_Rdata/coverage.tsv` (per table) and `Out/_Rdata/sample_exclusions.tsv` (per sample × table, with the rule) feed Table S1.
