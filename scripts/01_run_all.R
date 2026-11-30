@@ -1,7 +1,7 @@
 # Master script: phyloseq objects and diversity metrics, one dataset at a time, with a per-dataset cache.
 #
-#   Step 1  scripts/0_proc_data.R <DS>         -> Out/_Rdata/cache/<DS>/ps_raw.RDS, ps_rare.RDS
-#   Step 2  scripts/1_diversity_metrics.R <DS> -> Out/_Rdata/cache/<DS>/alpha_*.RDS, pcoa.RDS, pairwise_dist.RDS,
+#   Step 1  scripts/02_proc_data.R <DS>         -> Out/_Rdata/cache/<DS>/ps_raw.RDS, ps_rare.RDS
+#   Step 2  scripts/03_diversity_metrics.R <DS> -> Out/_Rdata/cache/<DS>/alpha_*.RDS, pcoa.RDS, pairwise_dist.RDS,
 #                                                 procrustes.RDS, permanova.RDS
 #   Step 3  assemble all datasets' caches      -> the usual Out/_Rdata/*.RDS files read by the figure scripts
 #
@@ -13,10 +13,10 @@
 #   1. HPC: run the profilers, add a line to scripts/src/datasets.tsv, then
 #      bash scripts/src/merge_tables.sh <DS>   (and scripts/utils/sylph_merge.sh <DS> <db> <sample tsv> per sylph database)
 #   2. scripts/utils/sample_data.R: add the dataset's sample data to load_sample_data()'s list
-#   3. scripts/0_config.R: add grouping_variable and dataset_names entries
+#   3. scripts/00_config.R: add grouping_variable and dataset_names entries
 #   4. add <DS> to `datasets` below and run this script (the checks below say what's missing)
 #
-# Run from the repo root (HPC: module load StdEnv/2023 r/4.4.0; Rscript scripts/0_run_all.R), or source() it.
+# Run from the repo root (HPC: module load StdEnv/2023 r/4.4.0; Rscript scripts/01_run_all.R), or source() it.
 library(pacman)
 p_load(tidyverse, magrittr, phyloseq)
 
@@ -28,7 +28,7 @@ proc_files <- c('ps_raw.RDS', 'ps_rare.RDS')
 div_files <- c('alpha_plot_data.RDS', 'alpha_wilcox.RDS', 'pcoa.RDS', 'pairwise_dist.RDS', 'procrustes.RDS', 'permanova.RDS')
 dir.create('logs', showWarnings = FALSE)
 
-source('scripts/0_config.R')
+source('scripts/00_config.R')
 source('scripts/utils/parse_merged.R') # tool_dirs(), to check the merged tables
 source('scripts/utils/sample_data.R')
 
@@ -121,10 +121,10 @@ check_new_dataset <- function(ds) {
 
   # 4. config: grouping variable (for the tests) and display name (for the figures). Not blocking.
   if (!ds %in% names(grouping_variable)) {
-    message('    WARNING: no grouping_variable entry for ', ds, ' in scripts/0_config.R: no Wilcoxon tests or PERMANOVA')
+    message('    WARNING: no grouping_variable entry for ', ds, ' in scripts/00_config.R: no Wilcoxon tests or PERMANOVA')
   }
   if (!ds %in% names(dataset_names)) {
-    message('    WARNING: no dataset_names entry for ', ds, ' in scripts/0_config.R: no figure label')
+    message('    WARNING: no dataset_names entry for ', ds, ' in scripts/00_config.R: no figure label')
   }
 
   if (ok) message('  checks passed') else message('  ', ds, ' skipped: fix the MISSING items above')
@@ -145,7 +145,7 @@ for (ds in datasets) {
   } else {
     if (force) message('  in `rerun`: parsing again')
     if (!check_new_dataset(ds)) next
-    if (!run_script('scripts/0_proc_data.R', ds)) next
+    if (!run_script('scripts/02_proc_data.R', ds)) next
   }
 
   # Step 2: diversity metrics
@@ -156,7 +156,7 @@ for (ds in datasets) {
     message('  diversity metrics cached, skipping')
   } else {
     if (div_outdated) message('  diversity cache older than ps_rare.RDS: computing again')
-    run_script('scripts/1_diversity_metrics.R', ds)
+    run_script('scripts/03_diversity_metrics.R', ds)
   }
 }
 
@@ -208,7 +208,7 @@ write_rds(procrustes_tests, 'Out/_Rdata/procrustes.RDS', compress = 'gz')
 permanova.ds <- map(complete, read_cache, file = 'permanova.RDS') %>% bind_rows()
 write_rds(permanova.ds, 'Out/_Rdata/permanova.ds.RDS', compress = 'gz')
 
-# Dataset labels with n for the figures (moved from 1_diversity_metrics.R): n = samples in the Wilcoxon tests
+# Dataset labels with n for the figures (moved from 03_diversity_metrics.R): n = samples in the Wilcoxon tests
 dataset_names_n_tibble <- alpha_div[['wilcox_tests']] %>%
   mutate(n = n1 + n2) %>% # rstatix reports the two group sizes
   distinct(Dataset, n) %>%

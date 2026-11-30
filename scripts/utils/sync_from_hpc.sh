@@ -1,14 +1,14 @@
 #!/bin/bash
 # Pull from the HPC the inputs of the figure scripts, into this repo. The pipeline (merge_tables.sh, sylph_merge.sh,
-# scripts/0_run_all.R) runs on the HPC only, so its inputs (merged tables, sample data, sample tsvs) are not synced:
+# scripts/01_run_all.R) runs on the HPC only, so its inputs (merged tables, sample data, sample tsvs) are not synced:
 #   - the classification rate tables (Out/classification_rates/*.tsv, every tool);
-#   - the phyloseq lists and diversity results scripts/0_run_all.R assembles (Out/_Rdata/*.RDS, listed by name so the
+#   - the phyloseq lists and diversity results scripts/01_run_all.R assembles (Out/_Rdata/*.RDS, listed by name so the
 #     stale 2025 leftovers there are not pulled; the per-dataset cache, Out/_Rdata/cache/, stays on the HPC);
 #   - the beta-diversity sensitivity variants from scripts/1b_beta_sensitivity.R (pcoa_/procrustes_/permanova_<variant>).
 # scripts/src/datasets.tsv, also read by 8_Identifiability.R, comes with git.
 # Usage, from the repo root:  bash scripts/utils/sync_from_hpc.sh <user@host> [extra rsync options, e.g. --dry-run]
 # Nothing is deleted locally, and local files newer than the HPC copy are kept (-u).
-# When 0_run_all.R writes a new RDS, or a figure script reads a new kind of file, add it here.
+# When 01_run_all.R writes a new RDS, or a figure script reads a new kind of file, add it here.
 set -eo pipefail
 
 HPC=${1:?usage: sync_from_hpc.sh <user@host> [rsync options]}; shift

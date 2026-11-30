@@ -1,5 +1,5 @@
 pacman::p_load(magrittr, tidyverse, patchwork, ggh4x, ggridges, kableExtra, PairedData)
-source('scripts/0_config.R')
+source('scripts/00_config.R')
 
 #   $$\ $$\         $$$$$$$$\ $$$$$$\  $$$$$$\              $$\
 #   $$ \$$ \        $$  _____|\_$$  _|$$  __$$\           $$$$ |
@@ -11,7 +11,7 @@ source('scripts/0_config.R')
 #   \__|\__|        \__|      \______| \______/ \__|      \______|
 
 # How much does each sample's alpha diversity move from one method to the next?
-# Methods come in triads (alpha_triads, 0_config.R), each drawn as a closed loop (A -> B -> C -> A) so that
+# Methods come in triads (alpha_triads, 00_config.R), each drawn as a closed loop (A -> B -> C -> A) so that
 # every pair is adjacent once. Within a triad, only samples profiled by all 3 databases are kept.
 # Differences are compared on indices scaled within dataset x database (median/MAD).
 

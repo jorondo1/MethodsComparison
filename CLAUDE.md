@@ -1,7 +1,7 @@
 # MethodsComparison: instructions for Claude
 
 This repo is worked on from two machines, each with its own Claude Code session, and the two sessions don't share memory:
-- **HPC:** `/net/nfs-ip34/jbod2/def-ilafores/analysis/MethodsComparison` (also mounted as `/net/nfs-bio/jbod2/...`). Profilers, merging, and the heavy R runs (`scripts/0_run_all.R`) happen here.
+- **HPC:** `/net/nfs-ip34/jbod2/def-ilafores/analysis/MethodsComparison` (also mounted as `/net/nfs-bio/jbod2/...`). Profilers, merging, and the heavy R runs (`scripts/01_run_all.R`) happen here.
 - **Mac:** RStudio. Gets data and results from the HPC through `scripts/utils/sync_from_hpc.sh` (rsync), and makes the figures.
 
 ## At the start of every session

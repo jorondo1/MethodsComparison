@@ -1,8 +1,8 @@
 # Alpha and beta diversity of ONE dataset -> Out/_Rdata/cache/<DS>/ (alpha_plot_data, alpha_wilcox, pcoa,
-# pairwise_dist, procrustes, permanova .RDS). Reads cache/<DS>/ps_rare.RDS (scripts/0_proc_data.R).
-# Usually run by scripts/0_run_all.R, which then assembles all datasets into the usual Out/_Rdata/*.RDS files
+# pairwise_dist, procrustes, permanova .RDS). Reads cache/<DS>/ps_rare.RDS (scripts/02_proc_data.R).
+# Usually run by scripts/01_run_all.R, which then assembles all datasets into the usual Out/_Rdata/*.RDS files
 # (and builds dataset_names_n_lookup_alphadiv.RDS, which needs all datasets).
-# By hand: Rscript scripts/1_diversity_metrics.R <dataset>   (or set DS <- '<dataset>' and source() this file)
+# By hand: Rscript scripts/03_diversity_metrics.R <dataset>   (or set DS <- '<dataset>' and source() this file)
 pacman::p_load( 
   mgx.tools, # devtools::install_github("jorondo1/mgx.tools", force = TRUE)
   magrittr, tidyverse, 
@@ -11,7 +11,7 @@ pacman::p_load(
   rstatix, vegan)
 
 if (length(commandArgs(trailingOnly = TRUE)) > 0) DS <- commandArgs(trailingOnly = TRUE)[1]
-if (!exists('DS')) stop('No dataset given: Rscript scripts/1_diversity_metrics.R <dataset>')
+if (!exists('DS')) stop('No dataset given: Rscript scripts/03_diversity_metrics.R <dataset>')
 cache_dir <- file.path('Out/_Rdata/cache', DS)
 message('### ', DS, ': alpha and beta diversity -> ', cache_dir)
 
@@ -19,7 +19,7 @@ message('### ', DS, ': alpha and beta diversity -> ', cache_dir)
 ps_rare.ls <- list(readRDS(file.path(cache_dir, 'ps_rare.RDS'))) %>% set_names(DS)
 ps_rare.ls[[DS]] %<>% purrr::compact()
 
-source("scripts/0_config.R")
+source("scripts/00_config.R")
 
 # Datasets without a grouping variable get alpha diversity, PCoA, pairwise distances and Procrustes, but no Wilcoxon
 # tests or PERMANOVA. Samples with no group (e.g. the Maple samples without Provenance) keep their diversity metrics
@@ -106,7 +106,7 @@ plan(sequential)
 write_rds(alpha_div[['plot_data']], file.path(cache_dir, 'alpha_plot_data.RDS'), compress = 'gz')
 write_rds(alpha_div[['wilcox_tests']], file.path(cache_dir, 'alpha_wilcox.RDS'), compress = 'gz')
 
-# (Dataset labels with n for the figures: built from all datasets in scripts/0_run_all.R)
+# (Dataset labels with n for the figures: built from all datasets in scripts/01_run_all.R)
 
 
 # 2. Beta Diversity ----------------------------------------------------------
@@ -195,7 +195,7 @@ permanova.ds <- imap(pcoa.ls[map_lgl(names(pcoa.ls), has_groups)], function(pcoa
                    permutations = 9999,
                    data = samData,
                    na.action = na.exclude,
-                   parallel = 8)
+                   parallel = availableCores())
     
     # parse r2 and p for each explanatory variable 
     tibble(

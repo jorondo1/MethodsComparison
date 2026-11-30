@@ -2,7 +2,7 @@ library(pacman)
 p_load(magrittr, mgx.tools, # devtools::install_github("jorondo1/mgx.tools")
        tidyverse, ggh4x)
 
-source("scripts/0_config.R")
+source("scripts/00_config.R")
 source("scripts/30_test_plots.R")
 theme_set(theme_light())
 

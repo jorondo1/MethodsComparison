@@ -1,6 +1,6 @@
 # Helpers for the test figures (31_test_alpha.R, 32_test_beta.R):
 # one row per dataset, one point per method; colour = configuration, shape = reference, size = p band.
-# Source after scripts/0_config.R.
+# Source after scripts/00_config.R.
 
 p_load(cowplot, colorspace)
 

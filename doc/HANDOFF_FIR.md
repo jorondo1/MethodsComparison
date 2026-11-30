@@ -22,7 +22,7 @@ Ignore `~/scratch/MethodsComparison`: it's an old clone from February.
   - `samples.tsv`, `tools.tsv`, `bases.tsv` (seqkit stats per read file);
   - `jobs.tsv` (label → job id; the last id of a label wins);
   - `sacct.tsv`, from `benchmark_gather.sh`.
-  - `scripts/10_benchmark_plot.R` turns these into `resource_use.tsv`, `summary.tsv`, `benchmark_ridges.pdf` and `benchmark_scaling.pdf`. Run it on the HPC or the Mac: R on Fir may lack ggridges and patchwork. Bring back the `.tsv` files only.
+  - `scripts/13_benchmark_plot.R` turns these into `resource_use.tsv`, `summary.tsv`, `benchmark_ridges.pdf` and `benchmark_scaling.pdf`. Run it on the HPC or the Mac: R on Fir may lack ggridges and patchwork. Bring back the `.tsv` files only.
 
 ## Files (branch `benchmark`)
 - `scripts/benchmark/benchmark.sh`: copy-paste blocks, written for the HPC.
@@ -66,7 +66,7 @@ Work on a copy, or edit before anything is submitted. Never edit a script that r
 5. **`benchmark_bases.sh`:** `ml seqkit` may need `module load StdEnv/2023 seqkit`. Check with `module spider seqkit`.
 6. **Kraken (`benchmark_kraken.sh`):**
    - **Memory:** `--mem` covers the index in /dev/shm: standard about 85 GB, GTDB about 502 GB. Horse's whole-node GTDB job reached 633 GB MaxRSS here. Keep `--mem=700G` for KG, or use `--mem=0` on a whole node.
-   - **If /dev/shm is too small,** fall back to `$SLURM_TMPDIR` as `scripts/fir/kraken_node.sh` does. The plot script adds the index size to a sample step's memory when the step reports less, with the sizes in `index_gb`. If the index is not in /dev/shm, set `index_gb` to 0 in `10_benchmark_plot.R`.
+   - **If /dev/shm is too small,** fall back to `$SLURM_TMPDIR` as `scripts/fir/kraken_node.sh` does. The plot script adds the index size to a sample step's memory when the step reports less, with the sizes in `index_gb`. If the index is not in /dev/shm, set `index_gb` to 0 in `13_benchmark_plot.R`.
    - **Threads:** keep `-c 24`, the per-step thread count, so Kraken runs with the same threads as on the HPC plan. One job per index, all samples one after the other: expect about a day for KG.
 7. **MetaPhlAn generator:** same call as in `scripts/fir/horse.sh`. `--slurm_log $B/logs` and the walltime are already arguments.
 8. **`watch.sh`:** it only watches job names matching `NAMES`. The benchmark jobs are named `bm_<label>`, so add `bm_` to `NAMES`, or pass a new pattern.

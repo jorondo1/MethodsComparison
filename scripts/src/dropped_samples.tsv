@@ -1,5 +1,5 @@
 # Samples dropped from every analysis: removed from the phyloseq objects (scripts/utils/parse_merged.R) and from the
-# 6.x counts (scripts/0_config.R, samples_qc()). Other samples without metadata are kept for the diversity comparisons
+# 11_dataset_summary.R counts (scripts/00_config.R, samples_qc()). Other samples without metadata are kept for the diversity comparisons
 # (NA group: left out of the Wilcoxon tests and PERMANOVA only), e.g. 22 Maple and 9 Moss samples.
 # Dataset<TAB>Sample<TAB>reason
 P19_Gut	GQ27	control (GQ27-29, GQ54-56)

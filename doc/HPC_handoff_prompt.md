@@ -3,7 +3,7 @@ You're picking up work on the MethodsComparison repo. It compares taxonomic prof
 ## Setup
 
 - **This clone:** the HPC clone at `$MC` = `/net/nfs-ip34/jbod2/def-ilafores/analysis/MethodsComparison` (GitHub `jorondo1/MethodsComparison`, branch `main`). Profilers run here through SLURM. All the commands are documented in `scripts/src/MethodsComparison_Pipeline.sh`. It shows how each tool and environment is invoked: motus venv, `ml apptainer` for Kraken, sourmash, the sylph conda env under `$ILAFORES/programs/conda_envs/`.
-- **The Mac clone:** this is where R runs (`scripts/0_proc_data.R` and onward). It gets the result files via rsync, not git: `data/` and `Out/` are now gitignored.
+- **The Mac clone:** this is where R runs (`scripts/02_proc_data.R` and onward). It gets the result files via rsync, not git: `data/` and `Out/` are now gitignored.
 - **Git history:** it still contains old data. The clones were synced with `git fetch` + `git reset origin/main` (a mixed reset). Never run `git reset --hard` or `git clean`, which would destroy untracked results in `data/`. Don't push without asking me.
 - **Compute:** run only light commands on the login node. Use `sbatch` or an interactive allocation for anything heavy or long. The old compute nodes can't see `~/miniconda3`, so put environments under `$ILAFORES`.
 - **Never rerun the profilers** for this task. Work only from the existing per-sample outputs.
@@ -14,7 +14,7 @@ You're picking up work on the MethodsComparison repo. It compares taxonomic prof
   - Scripts: `scripts/src/sylph_SLURM.sh` profiles each sample into `data/<ds>/SYLPH_<db>/per_sample/`. `scripts/utils/sylph_merge.sh [-f] <ds> <db> <tsv>` writes `counts.tsv`, `taxonomy.tsv`, `merged_species.tsv` and `classification_rate.tsv`.
   - Counts are divided by the classification rate on purpose. `sylph profile --estimate-read-counts` scales counts by the rate twice, so they come out as rate² × reads. This was checked empirically.
 - **MetaPhlAn normalisation:**
-  - `parse_MPA(MPA_data = TRUE)` in `jorondo1/misc_scripts/community_functions.R` now normalises per sample (commit b86aac6). `0_proc_data.R` sources it from GitHub main.
+  - `parse_MPA(MPA_data = TRUE)` in `jorondo1/misc_scripts/community_functions.R` now normalises per sample (commit b86aac6). `02_proc_data.R` sources it from GitHub main.
   - The old version divided by the sum over all samples. The results haven't been regenerated yet (I know; that's on my list).
 - **Classification rate fixes** in the pipeline: mOTUs uses `awk -F'\t'` and rate = assigned/total. MetaPhlAn uses unclassified = 100 − Σ species rows; the current profiles have no UNCLASSIFIED line and no higher ranks.
 
@@ -35,7 +35,7 @@ Use these exact versions for the merge utilities:
 
 ### How R reads each tool today (this defines "the same")
 
-Everything is in `scripts/0_proc_data.R` (`meta_parsing()`) plus `misc_scripts/community_functions.R`: https://github.com/jorondo1/misc_scripts/blob/main/community_functions.R. Read both.
+Everything is in `scripts/02_proc_data.R` (`meta_parsing()`) plus `misc_scripts/community_functions.R`: https://github.com/jorondo1/misc_scripts/blob/main/community_functions.R. Read both.
 
 **mOTUs**
 - Files: `data/<ds>/MOTUS/*_profile.txt` (v3; columns mOTU, Taxonomy, NCBI, Abundance) and `data/<ds>/MOTUS4/*_profile.txt` (v4; columns mOTU, Taxonomy, Abundance).
@@ -108,4 +108,4 @@ Commit on the branch as you go, but ask me before pushing. We'll merge the branc
 - The sylph figures.
 - The git history purge: removing `data/` and `Out/` from history before the next Zenodo snapshot. It's deferred, and the steps live on my Mac.
 
-Start by reading `scripts/0_proc_data.R`, `community_functions.R`, the parts of the pipeline that run each tool, and one example per-sample output per tool (pick a small dataset). Then tell me your plan for the format checks before you start installing or running anything.
+Start by reading `scripts/02_proc_data.R`, `community_functions.R`, the parts of the pipeline that run each tool, and one example per-sample output per tool (pick a small dataset). Then tell me your plan for the format checks before you start installing or running anything.

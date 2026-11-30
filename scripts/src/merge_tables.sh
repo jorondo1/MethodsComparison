@@ -11,7 +11,7 @@
 #SBATCH -J merge_tables
 
 # Merge each profiler's per-sample outputs into one table per dataset x database, with the tool's own merge utility.
-# R (scripts/0_proc_data.R) reads these tables instead of the per-sample files. Per-sample files are never modified.
+# R (scripts/02_proc_data.R) reads these tables instead of the per-sample files. Per-sample files are never modified.
 #
 # Usage (from $MC, or sbatch): merge_tables.sh [-f] [--tools motus,mpa,kraken,sourmash,sylph] [dataset ...]
 #   no dataset   : every dataset of scripts/src/datasets.tsv that has a data/<dataset>/ folder

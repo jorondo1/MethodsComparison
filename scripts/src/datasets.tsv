@@ -1,4 +1,4 @@
-# dataset<TAB>sample tsv (column 1 = sample ID). Read by use_dataset (myFunctions.sh), merge_tables.sh and 0_run_all.R
+# dataset<TAB>sample tsv (column 1 = sample ID). Read by use_dataset (myFunctions.sh), merge_tables.sh and 01_run_all.R
 # $ILAFORES is expanded by the scripts that read this file
 # Moss: copy of the archived sample tsv with the read paths updated (reads moved to $ILAFORES/analysis/_archive/2025_borealMoss)
 P19_Saliva	$ILAFORES/analysis/projet_PROVID19/Saliva/preproc/preprocessed_reads.sample.tsv

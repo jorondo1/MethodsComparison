@@ -3,7 +3,7 @@ p_load(magrittr, mgx.tools, # devtools::install_github("jorondo1/mgx.tools")
        tidyverse, ggh4x, ggpubr, kableExtra,
        rstatix)
 
-source("scripts/0_config.R")
+source("scripts/00_config.R")
 source("scripts/30_test_plots.R")
 theme_set(theme_light())
 #
@@ -74,7 +74,8 @@ violin.pdat <- alpha_div[['plot_data']] %>%
          Index == 'Shannon') %>%
   mutate(
     Group = factor(Grouping_var, labels = c('No', 'Yes')),  # A/B = diarr FALSE/TRUE
-    Method = method_label(Database),
+    # hardcoded with a line break: method_label() is too wide for the narrow strips
+    Method = recode(Database, KB45 = 'Kraken-Bracken\n0.45 (RefSeq)', MPA_db2025 = 'MetaPhlAn\n2025'),
     Index = 'Shannon index')
 
 violin.test <- violin.pdat %>%

@@ -1,6 +1,6 @@
 # Resource benchmark: runtime and memory per tool x database x dataset, on one node type (c-3t).
 # Copy-paste collection: running or sourcing this file does nothing. Everything below goes through sbatch.
-# Output: Out/benchmark/ (never data/). Figure: scripts/10_benchmark_plot.R
+# Output: Out/benchmark/ (never data/). Figure: scripts/13_benchmark_plot.R
 return 0 2>/dev/null; [[ $0 == "${BASH_SOURCE[0]}" ]] && { echo "Copy-paste collection: paste the commands, don't run this file"; exit 1; }
 
 export MC=$ILAFORES/analysis/MethodsComparison
@@ -120,7 +120,7 @@ submit SY220 --array=$A%5 -n 2 --mem=64G --dependency=afterany:$SK_SYLPH $SRC/sy
 # sourmash 4.9.4 + branchwater: sketch and both gathers, 24 threads each (2026-11) ########
 ################################################################
 
-# Container and RefSeq zip: doc/HANDOFF.md. Same labels as before: 10_benchmark_plot.R keeps the last COMPLETED job
+# Container and RefSeq zip: doc/HANDOFF.md. Same labels as before: 13_benchmark_plot.R keeps the last COMPLETED job
 # per label x row, so these replace the 4.8.11 rows (check that every row has a new job).
 # Outputs in $B/sm49/ (new sketches too), so the scripts don't skip samples that already have 4.8.11 outputs.
 export SOURMASH_SIF=$ILAFORES/programs/ILL_pipelines/containers/sourmash.4.9.4.sif # read by both scripts below

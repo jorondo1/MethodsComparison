@@ -194,7 +194,7 @@ meta_parsing <- function(dsName, samData) {
   ps
 }
 
-# Dataset-specific changes to meta_parsing()'s list (formerly inline in 0_proc_data.R).
+# Dataset-specific changes to meta_parsing()'s list (formerly inline in 02_proc_data.R).
 # sam_data: load_sample_data()'s list (Moss's MAGs object is in it).
 dataset_fixes <- function(dsName, ps, sam_data) {
   if (dsName == 'Moss') {

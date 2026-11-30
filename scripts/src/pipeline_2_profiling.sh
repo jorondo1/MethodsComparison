@@ -236,7 +236,7 @@ rate_sylph $DATASET
 # Merged tables (all tools) #######
 ################################################################################################################
 
-# One table per dataset x database, merged with each tool's own utility, read by scripts/0_proc_data.R
+# One table per dataset x database, merged with each tool's own utility, read by scripts/02_proc_data.R
 # (scripts/utils/parse_merged.R). Datasets and sample tsvs: scripts/src/datasets.tsv. Run from $MC.
 # Without -f, folders with samples of the tsv missing are skipped (listed). See the header of merge_tables.sh for outputs.
 sbatch $MC/scripts/src/merge_tables.sh -f                          # every dataset, every tool

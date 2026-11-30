@@ -3,7 +3,7 @@ pacman::p_load(magrittr, mgx.tools, # devtools::install_github("jorondo1/mgx.too
                igraph, ggraph, patchwork, pheatmap,
                rstatix, cowplot, ggrepel)
 
-source("scripts/0_config.R") # methods, method_label(), tool_colours, refclass_shapes
+source("scripts/00_config.R") # methods, method_label(), tool_colours, refclass_shapes
 
 # helper for heatmap olrdering and PCoA
 pairs_to_matrix <- function(data, value, missing = 1) {
@@ -34,7 +34,7 @@ pcoa <- read_rds("Out/_Rdata/pcoa_noVST.ls.RDS")
 #
 # PCoA procrustes visualisation ###
 
-these_databases <- methods$Database # all 17 methods of the study (0_config.R)
+these_databases <- methods$Database # all 17 methods of the study (00_config.R)
 
 
 # Heatmap with hclust ------------------------------------------------------
@@ -81,31 +81,54 @@ strip_data <- methods %>%
 # Lower-left triangle: median Procrustes correlation across datasets; upper-right: its median absolute deviation.
 # legends: the legends to draw ('strips', 'gradients'), so that Fig 2 can lay them out on 2 rows (below)
 cor_heatmap <- function(data, legends = c('strips', 'gradients')) {
+  
+  # Triangle management
   n <- nlevels(data$db1)
   data <- mutate(data, upper = as.integer(db1) + as.integer(db2) > n + 1) # diagonal: x + y = n + 1
+  
   guide_if <- function(group, guide) if (group %in% legends) guide else 'none'
+  
   triangle <- function(is_upper, value) {
     d <- filter(data, upper == is_upper)
-    list(geom_tile(data = d, aes(fill = .data[[value]]), colour = 'white', linewidth = 0.5),
-         geom_text(data = d, aes(label = sprintf('%.2f', .data[[value]])), size = 3))
+    list(
+      geom_tile(data = d, aes(fill = .data[[value]]), colour = 'white', linewidth = 0.5),
+      geom_text(data = d, aes(label = sprintf('%.2f', .data[[value]])), size = 3))
   }
+  
+  # Plot 
   ggplot(mapping = aes(x = db1, y = db2)) +
     triangle(FALSE, 'cor_tendency') +
-    scale_fill_gradient(low = '#c75740', high = '#57a2ff', name = 'Median Procrustes correlation',
-                        guide = guide_if('gradients', guide_colourbar(order = 3, theme = theme(legend.key.width = unit(2.8, 'cm'))))) +
+    scale_fill_gradient(
+      name = 'Median Procrustes correlation',
+      low = '#c75740', high = '#57a2ff',
+      guide = guide_if('gradients', guide_colourbar(order = 3, theme = theme(legend.key.width = unit(2.8, 'cm'))))) +
     ggnewscale::new_scale_fill() +
     triangle(TRUE, 'cor_dispersion') +
-    scale_fill_gradient(low = 'white', high = 'grey50', name = 'Median absolute deviation',
-                        breaks = c(0, 0.05, 0.10), guide = guide_if('gradients', guide_colourbar(order = 4, theme = theme(legend.key.width = unit(2.8, 'cm'))))) +
+    scale_fill_gradient(
+      name = 'Median absolute deviation',
+      low = 'white', high = 'grey50', 
+      breaks = c(0, 0.05, 0.10), 
+      guide = guide_if(
+        'gradients', guide_colourbar(
+          order = 4, 
+          theme = theme(legend.key.width = unit(2.8, 'cm'))))) +
     # strips sit in the panel just outside the tiles (rows and columns span 0.5 to n + 0.5)
     ggnewscale::new_scale_fill() +
-    geom_tile(data = strip_data, aes(x = 0.1, y = Database, fill = RefClass), width = 0.4) +
-    scale_fill_manual(values = refclass_colours, name = 'Database',
-                      guide = guide_if('strips', guide_legend(order = 1))) +
+    geom_tile(
+      data = strip_data, 
+      aes(x = 0.1, y = Database, fill = RefClass), 
+      width = 0.4) +
+    scale_fill_manual(
+      values = refclass_colours, name = 'Database',
+      guide = guide_if('strips', guide_legend(order = 1))) +
     ggnewscale::new_scale_fill() +
-    geom_tile(data = strip_data, aes(x = Database, y = 0.1, fill = Approach), height = 0.4) +
-    scale_fill_manual(values = approach_colours, name = 'Approach',
-                      guide = guide_if('strips', guide_legend(order = 2))) +
+    geom_tile(
+      data = strip_data, 
+      aes(x = Database, y = 0.1, fill = Approach), 
+      height = 0.4) +
+    scale_fill_manual(
+      values = approach_colours, name = 'Approach',
+      guide = guide_if('strips', guide_legend(order = 2))) +
     scale_x_discrete(labels = method_abbrev, expand = expansion(add = c(0, 0.1))) +
     scale_y_discrete(labels = method_abbrev, expand = expansion(add = c(0, 0.1))) +
     theme_minimal() +
@@ -143,19 +166,23 @@ pcoa_plot <- function(data.list, dataset, database, legend_title){
   
   data.list[[dataset]][[database]]$metadata %>%
     mutate(Database = method_label(database)) %>%
-    ggplot(aes(x = PCo1, y = PCo2,
-               colour = !!sym(grouping_variable[[dataset]]))) +
-    stat_ellipse(aes(fill = !!sym(grouping_variable[[dataset]])),
-                 geom = 'polygon',
-                 alpha = 0.05) +
-    geom_point(colour = 'black',
-               stroke = 0.3,
-               aes(fill = !!sym(grouping_variable[[dataset]])),
-               shape = 21) +
+    ggplot(
+      aes(x = PCo1, y = PCo2,
+          colour = !!sym(grouping_variable[[dataset]]))) +
+    stat_ellipse(
+      aes(fill = !!sym(grouping_variable[[dataset]])),
+      geom = 'polygon',
+      alpha = 0.05) +
+    geom_point(
+      colour = 'black',
+      stroke = 0.3,
+      aes(fill = !!sym(grouping_variable[[dataset]])),
+      shape = 21) +
     facet_grid(~Database)+
-    labs(x = paste0("PCo1 [", eig1,"%]"),
-         y = paste0("PCo2 [", eig2,"%]"),
-         fill = legend_title, colour = legend_title
+    labs(
+      x = paste0("PCo1 [", eig1,"%]"),
+      y = paste0("PCo2 [", eig2,"%]"),
+      fill = legend_title, colour = legend_title
     ) +
     theme(
       axis.title.x = element_text(vjust=0),
@@ -202,9 +229,8 @@ final <- plot_grid(
 
 final
 
-
 ggsave(paste0('Out/Manuscript/2.4.pcoa_example.pdf'),
-       bg = 'white', width = 2200, height = 1600,
+       bg = 'white', width = 2200, height = 1800,
        units = 'px', dpi = 220)
 
 # ggsave('Out/Manuscript/PLOS/Fig2.eps',
@@ -216,15 +242,15 @@ ggsave(paste0('Out/Manuscript/2.4.pcoa_example.pdf'),
 #   $$\ $$\         $$$$$$$$\ $$$$$$\  $$$$$$\             $$$$$$\
 #   $$ \$$ \        $$  _____|\_$$  _|$$  __$$\           $$ ___$$\
 # $$$$$$$$$$\       $$ |        $$ |  $$ /  \__|          \_/   $$ |
-#   \_$$  $$   |      $$$$$\      $$ |  $$ |$$$$\             $$$$$ /
-#   $$$$$$$$$$\       $$  __|     $$ |  $$ |\_$$ |            \___$$\
+# \_$$  $$   |      $$$$$\      $$ |  $$ |$$$$\             $$$$$ /
+# $$$$$$$$$$\       $$  __|     $$ |  $$ |\_$$ |            \___$$\
 # \_$$  $$  _|      $$ |        $$ |  $$ |  $$ |          $$\   $$ |
 #   $$ |$$ |        $$ |      $$$$$$\ \$$$$$$  |$$\       \$$$$$$  |
 #   \__|\__|        \__|      \______| \______/ \__|       \______/
 
 # Ordination of correlations ----------------------------------------------
 # Per dataset, a PCoA of the methods on 1 - Procrustes correlation. One encoding 
-# per methods table (0_config.R): 
+# per methods table (00_config.R): 
 # colour = reference database,
 # shape = tool, 
 # filled = sequence abundance / open = taxonomic abundance
@@ -248,9 +274,15 @@ procrustes_pcoa <- procrustes_subset %>%
          label = coalesce(Param, ''))
 
 procrustes_ordination.plot <- ggplot(procrustes_pcoa, aes(PC1, PC2)) +
-  geom_path(data = \(d) d %>% filter(Tool %in% connect_tools) %>% arrange(Param),
-            aes(group = interaction(Tool, Reference), colour = Tool), linewidth = 0.3, show.legend = FALSE) +
-  geom_point(aes(colour = Tool, shape = RefClass, fill = fill), size = 2, stroke = 0.7) +
+  geom_path(
+    data = \(d) d %>% 
+      filter(Tool %in% connect_tools) %>% 
+      arrange(Param),
+    aes(group = interaction(Tool, Reference), colour = Tool),
+    linewidth = 0.3, show.legend = FALSE) +
+  geom_point(
+    aes(colour = Tool, shape = RefClass, fill = fill), 
+    size = 2, stroke = 0.7) +
   geom_text_repel(
     seed = 1,
     aes(label = label), 

@@ -1,4 +1,4 @@
-# Sample data (sample IDs as rownames) of each dataset, for assemble_phyloseq(). Moved from 0_proc_data.R.
+# Sample data (sample IDs as rownames) of each dataset, for assemble_phyloseq(). Moved from 02_proc_data.R.
 # Returns list(<dataset> = data.frame). Needs tidyverse, phyloseq.
 load_sample_data <- function() {
   psSalivaKB <- read_rds('data/P19_Saliva/psSalivaKB.rds')

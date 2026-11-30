@@ -1,7 +1,7 @@
 # Dataset summary: samples with a non-empty profile per database, and read depth after QC.
 
 pacman::p_load(tidyverse)
-source('scripts/0_config.R')
+source('scripts/00_config.R')
 samples <- samples_qc() # every post-QC sample
 
 # Heatmap: share of post-QC samples with a non-empty profile (any level), per database and dataset ---------

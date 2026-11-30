@@ -4,10 +4,10 @@
 #   resource_use.tsv         one row per sample x step: CPU-hours, wall time, peak memory
 #   cost_model.tsv           per method: overhead per sample (a), CPU-hours per Gbp (b), 95 % CIs, peak memory
 #   benchmark_resources.pdf  A: CPU-hours per sample against Gbp, with the fit; B: peak memory per step
-# Usage, from the repo root: Rscript scripts/10_benchmark_plot.R
+# Usage, from the repo root: Rscript scripts/13_benchmark_plot.R
 
 pacman::p_load(tidyverse, patchwork, magrittr)
-source("scripts/0_config.R") # methods (colours)
+source("scripts/00_config.R") # methods (colours)
 
 dir <- "Out/benchmark"
 
@@ -22,7 +22,7 @@ tools <- c(
 )
 
 # Methods as a user runs them (see Cost model below), in figure order, with the profile object whose colour they take
-# (methods table, 0_config.R)
+# (methods table, 00_config.R)
 benchmark_methods <- c(
   `sylph RefSeq` = "SYLPH_RefSeq_Seq", `sylph GTDB 220` = "SYLPH_gtdb_rs220_Seq",
   `sourmash RefSeq` = "SM_RefSeq_20250528", `sourmash GTDB 220` = "SM_gtdb-rs220-rep",

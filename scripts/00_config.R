@@ -73,7 +73,7 @@ human_datasets <- c('PD', 'RA_Gut', 'NAFLD', 'P19_Gut', 'P19_Saliva', 'AD_Skin')
 #   Abundance: Sequence (read counts, rarefied) or Taxonomic (proportions)
 #   Approach:  D2M = DNA-to-marker, D2D = DNA-to-DNA
 #   Short:     abbreviation for crowded axes (RS = RefSeq)
-#   colour:    per-method colour (10_benchmark_plot.R)
+#   colour:    per-method colour (13_benchmark_plot.R)
 methods <- tribble(
   ~Database,              ~Short,        ~Tool,            ~Reference,  ~Param, ~Abundance,  ~Approach, ~colour,
   'MPA_db2022',           'MPA 2022',    'MetaPhlAn',      'MetaPhlAn', '2022', 'Taxonomic', 'D2M',     'green4',
@@ -155,14 +155,14 @@ refclass_shapes <- c(
 
 # Strips of 22_compare_beta.R
 refclass_colours <- c(
-  `GTDB r220` = '#823D51',
-  RefSeq = '#515A82',
-  `Tool-specific` = '#45733A')
+  `GTDB r220` = '#ce97a7',
+  RefSeq = '#97a7ce',
+  `Tool-specific` = '#a7ce97')
 
 # Neutral: hues are taken by tool_colours
 approach_colours <- c(
-  `DNA-to-marker` = '#C8C8C8',
-  `DNA-to-DNA` = '#4D4D4D')
+  `DNA-to-marker` = '#cebe97',
+  `DNA-to-DNA` = '#be97ce')
 
 dataset_colours <- c(
   PD = '#E16A86',
@@ -227,7 +227,7 @@ alpha_triads <- list(
 # 6. Samples --------------------------------------------------------------
 
 # "Gut PD\n(n=719)", in dataset_names order; n = samples in the Wilcoxon tests
-# (dataset_names_n_lookup_alphadiv.RDS, from 0_run_all.R)
+# (dataset_names_n_lookup_alphadiv.RDS, from 01_run_all.R)
 dataset_names_n <- function(sep = '\n') {
   lookup <- readRDS('Out/_Rdata/dataset_names_n_lookup_alphadiv.RDS')
   ds <- intersect(names(dataset_names), names(lookup))

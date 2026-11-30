@@ -7,7 +7,7 @@
 # mOTUs left out: its rate is a share of marker-gene reads only.
 
 pacman::p_load(tidyverse, ggridges, scales)
-source('scripts/0_config.R')
+source('scripts/00_config.R')
 samples <- samples_qc()
 
 ident <- bind_rows(
